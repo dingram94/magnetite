@@ -172,7 +172,10 @@ the chain itself. For that it reads the newest sidebar and archive, makes
 its waiting changes in them and writes them as the next versions; when
 another device wrote first, it reads again. A change is so made in what the
 chain holds at that moment, and takes nothing away that another device did
-meanwhile. Desktops take what a phone wrote like any sidebar that arrives,
+meanwhile. A tab that moves between the two is written where it goes before
+it is taken from where it was (the archive with the records added, then the
+sidebar, then the archive without the records removed), so a write that
+does not go through leaves it in both and never in neither. Desktops take what a phone wrote like any sidebar that arrives,
 merged with their own changes.
 
 - A phone can pin a page in a space (last in its pinned tree), make a page
