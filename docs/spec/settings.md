@@ -101,8 +101,9 @@ Four sections of the group Organization:
   that use it, each a button to its own page, and its deletion (`spaces.md`), which is
   greyed out and says why while something uses it. The list has it too,
   as "Delete" before the arrow ("Deleting from a list", below), greyed
-  out in the same way; the default profile has none. If Chromium keeps the
-  profile, a line under the list says why. "A new profile" adds
+  out in the same way; the default profile has none. If the app does not
+  delete the profile after all (a window still runs in it), a line under
+  the list says so, with the profile's name. "A new profile" adds
   an empty one by name, to give to a space or a favorite afterwards. The
   section says that a profile may be for favorites only, and what that
   means for logins and for the history.
@@ -127,8 +128,12 @@ Four sections of the group Organization:
   unticks them all, and so does unticking the last one.
 - **Deleting from a list** (Spaces, Profiles, Favorites): "Delete" says
   what deleting does when the pointer rests on it. A click makes it ask
-  for the second click ("Click again to delete"); it is "Delete" again
-  after four seconds.
+  for the second click ("Click again to delete" for a space, "Confirm
+  deletion" for a profile or a favorite); it is "Delete" again after four
+  seconds. One that cannot be deleted (the last space, a profile in use)
+  is greyed out but stays in the Tab order: the pointer on it shows why,
+  and a click or a key press on it writes why under the list, with the
+  item's name. A screen reader hears the item's name with the button.
 - **A list of spaces to choose from** (Bookmarks, a favorite's "Shows
   in", the export, the sites of Links) names each space's profile beside
   it once the spaces use more than one, as "Move to space" in the sidebar
