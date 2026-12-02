@@ -780,7 +780,8 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
               <Grip />
             </span>
             <span className="set-space-icon"><Favicon url={f.url} /></span>
-            <span className="sr-only" data-search-name>{name} {hostOf(address)}</span>
+            {/* With its profile: the tag that shows it is in the part of the row a screen reader skips. */}
+            <span className="sr-only" data-search-name>{name} {hostOf(address)}{named && ` ${profileName(profile) ?? t("spaces.profile_name.gone")}`}</span>
             <input
               key={f.title}
               className="field set-space-name"

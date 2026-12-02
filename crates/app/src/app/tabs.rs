@@ -238,6 +238,10 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
     };
     let was_private = runs_private(s);
     let home = s.find_tab(id).and_then(|(_, t)| t.home_url.clone());
+    // The order the favorites show now, spelled out before the tab leaves
+    // it: one the order does not name stands behind its neighbor in its
+    // profile's list, which may be the favorite that moves.
+    s.sidebar.favorite_order = s.sidebar.favorite_ids_in_order();
     let Some((mut tab, _)) = s.take_tab(id) else {
         return;
     };
@@ -1842,5 +1846,25 @@ mod tests {
         move_tabs(&mut s, &["f1".to_owned()], &at(99));
         assert_eq!(s.sidebar.favorite_ids_in_order(), ["w1", "f2", "a", "f1"]);
         assert_eq!(s.profile_for_tab("f1"), Some(own));
+    }
+
+    #[test]
+    fn moving_a_favorite_leaves_one_the_order_does_not_name_where_it_shows() {
+        let mut s = state();
+        let space = s.active_space.clone();
+        // `d` was added to the list without a place in the order: it shows
+        // behind `a`, its neighbor in the list.
+        s.sidebar.favorites[0].items = vec![tab("a"), tab("d"), tab("b")];
+        s.sidebar.favorite_order = vec!["b".into(), "a".into()];
+        assert_eq!(s.sidebar.favorite_ids_in_order(), ["b", "a", "d"]);
+        let front = Destination {
+            space: &space,
+            section: Section::Favorites,
+            index: 0,
+            folder: None,
+            profile: None,
+        };
+        move_tabs(&mut s, &["a".to_owned()], &front);
+        assert_eq!(s.sidebar.favorite_ids_in_order(), ["a", "b", "d"]);
     }
 }
