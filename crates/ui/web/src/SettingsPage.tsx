@@ -2,7 +2,7 @@
 import { DeveloperSection } from "./settings/DeveloperSection";
 import { ProtectedVideoSection } from "./settings/ProtectedVideoSection";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AdblockIcon, Archive, Back, BookmarkIcon, BracesIcon, CameraIcon, Close, CodeIcon, CookieIcon, DevicesIcon, InfoIcon, IsolatedIcon, NetworkIcon, PaletteIcon, Pin, PrivacyIcon, PuzzleIcon, Search, SettingsIcon, SharedIcon, SmartFolderIcon, type IconComponent, KeyIcon, KeyboardIcon, LinkIcon, VideoIcon } from "./Icons";
+import { AdblockIcon, Archive, Back, BookmarkIcon, BracesIcon, CameraIcon, Close, CodeIcon, CookieIcon, DevicesIcon, InfoIcon, IsolatedIcon, NetworkIcon, PaletteIcon, PrivacyIcon, PuzzleIcon, Search, SettingsIcon, SharedIcon, SmartFolderIcon, StarIcon, type IconComponent, KeyIcon, KeyboardIcon, LinkIcon, VideoIcon } from "./Icons";
 import { SEARCH_ENGINES } from "./settings/searchEngines";
 import { EXTERNAL_LINKS } from "./settings/externalLinks";
 import { ARCHIVE_AFTER, UNLOAD_AFTER } from "./settings/tabTimes";
@@ -62,7 +62,7 @@ const GROUPS: { label: string; sections: Section[] }[] = [
     sections: [
       { id: "spaces", label: t("settings.sections.spaces.label"), Icon: SharedIcon, title: t("settings.sections.spaces.label"), intro: t("settings.sections.spaces.intro"), help: t("settings.sections.spaces.intro_help") },
       { id: "profiles", label: t("settings.sections.profiles.label"), Icon: CookieIcon, title: t("settings.sections.profiles.label"), intro: t("settings.sections.profiles.intro"), help: t("settings.sections.profiles.intro_help") },
-      { id: "favorites", label: t("settings.sections.favorites.label"), Icon: Pin, title: t("settings.sections.favorites.label"), intro: t("settings.sections.favorites.intro"), help: t("settings.sections.favorites.intro_help") },
+      { id: "favorites", label: t("settings.sections.favorites.label"), Icon: StarIcon, title: t("settings.sections.favorites.label"), intro: t("settings.sections.favorites.intro"), help: t("settings.sections.favorites.intro_help") },
       { id: "bookmarks", label: t("settings.sections.bookmarks.label"), Icon: BookmarkIcon, title: t("settings.sections.bookmarks.label"), intro: t("settings.sections.bookmarks.intro"), help: t("settings.sections.bookmarks.intro_help") },
       { id: "smart", label: t("settings.sections.smart.label"), Icon: SmartFolderIcon, title: t("settings.sections.smart.label"), intro: t("settings.sections.smart.intro") },
     ],
@@ -274,7 +274,7 @@ export function SettingsPage() {
               {EXTERNAL_LINKS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </Field>
-          <LinkRules saved={settings.link_rules} spaces={info.spaces} save={(rules) => update({ link_rules: rules })} />
+          <LinkRules saved={settings.link_rules} spaces={info.spaces} profiles={info.profiles} save={(rules) => update({ link_rules: rules })} />
           </Group>
           <Group title={t("settings.links.pages.title")}>
           <Field side label={t("settings.links.pages.new_tab.label")} hint={t("settings.links.pages.new_tab.hint", { key: keyLabel("⌘") })}>
@@ -873,7 +873,7 @@ const ISOLATED = "isolated:";
  * when a field is left or a target chosen; a row that would not be kept
  * stays here, marked, and is left out until it is fixed.
  */
-function LinkRules({ saved, spaces, save }: { saved: LinkRule[]; spaces: Info["spaces"]; save: (rules: LinkRule[]) => void }) {
+function LinkRules({ saved, spaces, profiles, save }: { saved: LinkRule[]; spaces: Info["spaces"]; profiles: Info["profiles"]; save: (rules: LinkRule[]) => void }) {
   const [rows, setRows] = useState(saved);
   // What this editor knows to be saved. Saved rules that differ were changed
   // elsewhere (another Settings tab): they replace the rows, drafts included.
@@ -898,7 +898,7 @@ function LinkRules({ saved, spaces, save }: { saved: LinkRule[]; spaces: Info["s
     save(valid);
   };
   // A space, or a new isolated tab (Settings → Links, `LinkRule.isolated`).
-  const targets: PickOption[] = [{ value: ISOLATED, label: t("settings.links.other_apps.rules.isolated"), icon: <IsolatedIcon width={12} height={12} /> }, ...spaceOptions(spaces)];
+  const targets: PickOption[] = [{ value: ISOLATED, label: t("settings.links.other_apps.rules.isolated"), icon: <IsolatedIcon width={12} height={12} /> }, ...spaceOptions(spaces, profiles)];
   const change = (i: number, patch: Partial<LinkRule>) => {
     const next = rows.map((r, j) => (j === i ? { ...r, ...patch } : r));
     setRows(next);
