@@ -1305,6 +1305,40 @@ impl MagnetiteApp {
         self.end_tab(engine, tab_id, false);
     }
 
+    /// Close the tabs `ids`, each as `close_tab` does, and forget what was
+    /// chosen in the sidebar. The tab in front goes last: the others are
+    /// gone by then, so the tab that comes to the front after it is one
+    /// that stays, and no page loads only to be closed. A tab that is gone
+    /// meanwhile (a sync, another window) is left out. `ids` are in the
+    /// order of the sidebar.
+    pub(super) fn close_tabs(&self, engine: &Engine, ids: &[String]) {
+        lock(&self.selected_tabs).clear();
+        let (front, mut closing) = self.with_state(|s| {
+            let there: Vec<String> = (ids.iter())
+                .filter(|id| s.find_tab(id).is_some())
+                .cloned()
+                .collect();
+            (s.active_tab_id().map(str::to_owned), there)
+        });
+        let order = closing.clone();
+        closing.sort_by_key(|id| front.as_deref() == Some(id.as_str()));
+        // Archived in one go: "Reopen closed tab" brings them back together.
+        self.with_state(AppState::begin_closing_together);
+        for id in &closing {
+            // A kept split closes as one: its other pages are gone already.
+            if self.with_state(|s| s.find_tab(id).is_some()) {
+                self.close_tab(engine, id);
+            }
+        }
+        self.with_state(|s| s.end_closing_together(&order));
+    }
+
+    /// The tabs chosen together in the sidebar, if any are.
+    pub(super) fn chosen_tabs(&self) -> Option<Vec<String>> {
+        let chosen = lock(&self.selected_tabs).clone();
+        (!chosen.is_empty()).then_some(chosen)
+    }
+
     /// Remove pinned tab `tab_id` from its space: it goes to the archive at
     /// its pinned page (`archive_pinned`) and comes back from there as a
     /// Today tab. The row's minus and a middle click do this once its page
@@ -1502,8 +1536,9 @@ impl MagnetiteApp {
 
     pub(super) fn reopen_closed(&self, engine: &Engine) {
         let restored = self.with_state(AppState::reopen_closed_here);
-        if let Some(id) = restored {
-            self.activate_tab(engine, &id);
+        // Several closed in one go came back: the one closed last is in front.
+        if let Some(id) = restored.first() {
+            self.activate_tab(engine, id);
         }
     }
 
