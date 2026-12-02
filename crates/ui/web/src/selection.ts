@@ -6,7 +6,7 @@
 // split, or a folder, which stands for the tabs in it. Only of the space
 // in front, and no favorites or what a smart folder got from its source.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IS_MAC, send, type Folder, type SidebarNode, type Space, type TabItem, type UiState } from "./bridge";
+import { IS_MAC, onClearSelection, send, type Folder, type SidebarNode, type Space, type TabItem, type UiState } from "./bridge";
 
 export interface Selection {
   /** The tabs and folders chosen; the same set until it changes. */
@@ -99,6 +99,8 @@ export function useSelection(state: UiState | null): Selection {
     return true;
   }, [toggle, extend, clear]);
 
+  // The app closed what was chosen (its key, the menu): a pinned tab stays in its list, and is chosen no longer.
+  useEffect(() => onClearSelection(clear), [clear]);
   // Another tab or space in front: what was chosen belonged to the view before.
   const view = `${state?.active_space}/${state?.active_tab}`;
   useEffect(clear, [view, clear]);

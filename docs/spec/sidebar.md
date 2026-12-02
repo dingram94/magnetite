@@ -213,7 +213,7 @@ the row turns the icon into a back arrow that takes the page back.
   the pinned tabs and Today, but not what a closed folder or the hidden
   pinned tabs hold. Chosen rows are framed in the space's colour.
 - A row is a pinned or Today tab, a page of a split (each page by
-  itself), or a folder, which stands for all the tabs in it, those of its
+  itself; not a favorite that shares the split), or a folder, which stands for all the tabs in it, those of its
   folders too. Favorites are not chosen, nor a smart folder or what it got
   from its source. Only rows of the space in front.
 - A plain click, Esc, a right-click on a row that is not chosen, and
@@ -226,13 +226,17 @@ the row turns the icon into a back arrow that takes the page back.
   space; Archive (Close in the private space; pinned tabs are unloaded
   and stay, as when closed one by one), "Remove N tabs from pinned tabs"
   and, with folders among the chosen, "Delete N folders, keep their
-  tabs". A row that fits none of the chosen is left out. With one row
+  tabs". Pin and Unpin take the pages of a tab's split that stand with
+  it, chosen or not, as they do for one tab, and count them. A row that
+  fits none of the chosen is left out. With one row
   chosen the menu is that row's own.
 - "New folder with N tabs" makes a folder at the top of the pinned tabs
   with the chosen tabs in it, in their order, and opens it for naming.
   Today tabs are pinned by it. Not with a folder among the chosen.
 - The key that closes a tab (Cmd+W) closes the chosen tabs while any are
-  chosen, each as closing it alone would.
+  chosen, each as closing it alone would. None of them comes to the
+  front after the one that was there: a pinned tab stays in its list when
+  closed, and would load again. Nothing is chosen afterwards.
 - Dragging one of the chosen tabs moves them all, in the order of the
   sidebar: to another place among the pinned tabs or in Today, or into a
   folder. A chosen folder stays where it is, with its tabs. Several tabs

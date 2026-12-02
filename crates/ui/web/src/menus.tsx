@@ -5,7 +5,7 @@ import { SEPARATOR, type MenuItem, type MenuLeaf } from "./ContextMenu";
 import { SpaceIcon } from "./Glyphs";
 import type { RowContext, Section } from "./Rows";
 import { chosen } from "./selection";
-import { accentCss, IS_MAC, keyLabel, profileName, send, type Snapshot, type Space, type TabItem } from "./bridge";
+import { accentCss, IS_MAC, keyLabel, profileName, send, splitGroup, splitIds, type Snapshot, type Space, type TabItem } from "./bridge";
 import { t } from "./i18n";
 import { keysLabel } from "./settings/shortcutKeys";
 
@@ -227,6 +227,22 @@ export function selectionMenu(ctx: RowContext): MenuItem[] {
   const each = <T,>(list: T[], run: (x: T) => unknown) => () => { for (const x of list) void run(x); };
   const done = (run: () => void) => () => { run(); ctx.selection.clear(); };
   const backwards = (list: TabItem[]) => [...list].reverse();
+  // Pinning takes the pages of a tab's split that stand with it (`split_group`
+  // in the app), chosen or not: a split is one item of its list. So each
+  // split is asked for once, and the number counts all the tabs that go.
+  const withSplits = (list: TabItem[]) => {
+    const seen = new Set<string>();
+    const first: TabItem[] = [];
+    for (const x of list) {
+      if (seen.has(x.id)) continue;
+      const split = state.splits.find((sp) => splitIds(sp).includes(x.id));
+      for (const id of split ? splitGroup(state, split, x.id) : [x.id]) seen.add(id);
+      first.push(x);
+    }
+    return { first, count: seen.size };
+  };
+  const toPin = withSplits(today);
+  const toUnpin = withSplits(pinned);
 
   return menuOf({
     page: [
@@ -234,8 +250,8 @@ export function selectionMenu(ctx: RowContext): MenuItem[] {
       { label: t("sidebar.tab_menu.selected_copy_links", { count: tabs.length }), disabled: tabs.length === 0, onClick: () => navigator.clipboard?.writeText(tabs.map((x) => x.url).join("\n")) },
     ],
     place: [
-      !inPrivate && today.length > 0 && { label: t("sidebar.tab_menu.selected_pin", { count: today.length }), onClick: done(each(backwards(today), (x) => send({ cmd: "pin", id: x.id }))) },
-      pinned.length > 0 && { label: t("sidebar.tab_menu.selected_unpin", { count: pinned.length }), onClick: done(each(backwards(pinned), (x) => send({ cmd: "unpin", id: x.id }))) },
+      !inPrivate && today.length > 0 && { label: t("sidebar.tab_menu.selected_pin", { count: toPin.count }), onClick: done(each(backwards(toPin.first), (x) => send({ cmd: "pin", id: x.id }))) },
+      pinned.length > 0 && { label: t("sidebar.tab_menu.selected_unpin", { count: toUnpin.count }), onClick: done(each(backwards(toUnpin.first), (x) => send({ cmd: "unpin", id: x.id }))) },
       !inPrivate && toFavorites.length > 0 && { label: t("sidebar.tab_menu.selected_add_to_favorites"), onClick: done(each(toFavorites, (x) => send({ cmd: "move_tab", id: x.id, space: ctx.spaceId, section: "favorites", index: 999 }))) },
       !inPrivate && tabs.length > 0 && { label: t("sidebar.tab_menu.selected_add_to_bookmarks"), onClick: each(tabs, (x) => send({ cmd: "add_bookmark", id: x.id })) },
       // A folder for them, at the top of the pinned tabs, to name at once. Not with a
@@ -252,8 +268,8 @@ export function selectionMenu(ctx: RowContext): MenuItem[] {
     ],
     remove: [
       // Today tabs go to the archive; pinned ones are unloaded and stay.
-      today.length > 0 && { label: inPrivate ? t("sidebar.tab_menu.selected_close", { count: today.length }) : t("sidebar.tab_menu.selected_archive", { count: today.length }), hint: keysLabel(state.keys.close_tab), danger: true, onClick: () => send({ cmd: "close_tabs", ids }) },
-      today.length === 0 && pinned.length > 0 && { label: t("sidebar.tab_menu.selected_close", { count: pinned.length }), hint: keysLabel(state.keys.close_tab), onClick: () => send({ cmd: "close_tabs", ids }) },
+      today.length > 0 && { label: inPrivate ? t("sidebar.tab_menu.selected_close", { count: today.length }) : t("sidebar.tab_menu.selected_archive", { count: today.length }), hint: keysLabel(state.keys.close_tab), danger: true, onClick: done(() => void send({ cmd: "close_tabs", ids })) },
+      today.length === 0 && pinned.length > 0 && { label: t("sidebar.tab_menu.selected_close", { count: pinned.length }), hint: keysLabel(state.keys.close_tab), onClick: done(() => void send({ cmd: "close_tabs", ids })) },
       pinned.length > 0 && { label: t("sidebar.tab_menu.selected_remove_from_pinned", { count: pinned.length }), danger: true, onClick: each(pinned, (x) => send({ cmd: "remove_pinned", id: x.id })) },
       // As a folder's own menu deletes it: its tabs stay, pinned where the folder was.
       folders.length > 0 && { label: t("sidebar.tab_menu.selected_delete_folders", { count: folders.length }), onClick: done(each(folders, (f) => send({ cmd: "delete_folder", id: f.id }))) },

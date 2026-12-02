@@ -1302,7 +1302,7 @@ impl MagnetiteApp {
     /// pinned tab is unloaded and stays. A kept split (`kept_split`) closes
     /// as the one item it is: all its pages are unloaded, and it stays.
     pub(super) fn close_tab(&self, engine: &Engine, tab_id: &str) {
-        self.end_tab(engine, tab_id, false);
+        self.end_tab(engine, tab_id, false, &[]);
     }
 
     /// Close the tabs `ids`, each as `close_tab` does, and forget what was
@@ -1327,10 +1327,12 @@ impl MagnetiteApp {
         for id in &closing {
             // A kept split closes as one: its other pages are gone already.
             if self.with_state(|s| s.find_tab(id).is_some()) {
-                self.close_tab(engine, id);
+                self.end_tab(engine, id, false, &order);
             }
         }
         self.with_state(|s| s.end_closing_together(&order));
+        // A pinned tab stays in its list: the sidebar lets go of it too.
+        Self::ui_call(engine, "clearSelection", &serde_json::json!({}));
     }
 
     /// The tabs chosen together in the sidebar, if any are.
@@ -1346,7 +1348,7 @@ impl MagnetiteApp {
     pub(super) fn remove_pinned(&self, engine: &Engine, tab_id: &str) {
         // The row may be out of date: a sync can have made it a favorite.
         if self.with_state(|s| s.is_pinned_tab(tab_id)) {
-            self.end_tab(engine, tab_id, true);
+            self.end_tab(engine, tab_id, true, &[]);
         }
     }
 
@@ -1354,14 +1356,17 @@ impl MagnetiteApp {
     /// archive, or without a record if it runs in a private profile.
     pub(super) fn remove_favorite(&self, engine: &Engine, tab_id: &str) {
         if self.with_state(|s| s.is_favorite(tab_id)) {
-            self.end_tab(engine, tab_id, true);
+            self.end_tab(engine, tab_id, true, &[]);
             self.tell_settings_pages(engine);
         }
     }
 
     /// `close_tab`, or with `remove` `remove_pinned` or `remove_favorite`;
-    /// the tab after it comes to the front if it was there.
-    fn end_tab(&self, engine: &Engine, tab_id: &str, remove: bool) {
+    /// the tab after it comes to the front if it was there. `with`: the tabs
+    /// closed in one go with it (`close_tabs`). None of them comes to the
+    /// front: a pinned one stays in its list when closed, and would load
+    /// again at once.
+    fn end_tab(&self, engine: &Engine, tab_id: &str, remove: bool, with: &[String]) {
         // A removed tab leaves its kept split; the split's other pages stay.
         let kept_split = |s: &AppState| if remove { None } else { s.kept_split(tab_id) };
         // Closed by hand: it does not load by itself after all (`load_pinned`).
@@ -1379,7 +1384,7 @@ impl MagnetiteApp {
             let panes = s.visible_panes();
             let on_screen = panes.iter().any(|t| t == tab_id);
             let order = s.visible_tab_ids();
-            let stays = |t: &&String| !closing.contains(t);
+            let stays = |t: &&String| !closing.contains(t) && !with.contains(t);
             let next = match order.iter().position(|t| t == tab_id) {
                 Some(p) => {
                     (order[p..].iter().find(stays)).or_else(|| order[..p].iter().rev().find(stays))

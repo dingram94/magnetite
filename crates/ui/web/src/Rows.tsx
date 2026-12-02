@@ -6,7 +6,7 @@ import { Glyph, glyphFor } from "./Glyphs";
 import { dragging, dropIndex, dropTab, endDrag, indexAfterTaking, movedIds, overRowMiddle, rowZone, sideOf, splittable, startDrag } from "./dnd";
 import { UnreadCount } from "./UnreadCount";
 import { countLabel } from "./DevBar";
-import { accentCss, findTab, hostOf, profileName, send, splitGroup, splitIds, type DeviceTab, type FavoriteList, type Folder, type SidebarNode, type Side, type Snapshot, type Snoozed, type SplitNode, type TabItem, type TabRuntime, type UiState } from "./bridge";
+import { accentCss, findTab, findTabInSpace, hostOf, profileName, send, splitGroup, splitIds, type DeviceTab, type FavoriteList, type Folder, type SidebarNode, type Side, type Snapshot, type Snoozed, type SplitNode, type TabItem, type TabRuntime, type UiState } from "./bridge";
 import { SEPARATOR, type MenuItem } from "./ContextMenu";
 import { MAX_PANES, menuOf, moveRow, selectionMenu, tabMenu } from "./menus";
 import { chosen, type Selection } from "./selection";
@@ -1080,6 +1080,9 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
   // stand with the row; nothing of the private space is kept.
   const today = !!owner && ctx.state.sidebar.spaces.some((sp) => sp.id === ctx.spaceId && sp.today.some((t) => t.id === owner));
   const kept = !!owner && ctx.state.private_space !== ctx.spaceId;
+  // The pages that are tabs of this space: those can be chosen (`selection.ts`).
+  const space = ctx.state.sidebar.spaces.find((sp) => sp.id === ctx.spaceId);
+  const here = (id: string) => !!space && findTabInSpace(space, id) !== null;
   const menu = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     ctx.openMenu(e.clientX, e.clientY, menuOf({
@@ -1170,7 +1173,14 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
             rt={ctx.state.runtime[id]}
             active={onScreen && id === ctx.state.active_tab}
             selected={ctx.selection.ids.has(id)}
-            onClick={(e) => !movedUnder(e) && !ctx.selection.click(e, id) && send({ cmd: "activate_tab", id })}
+            selectable={here(id)}
+            onClick={(e) => {
+              if (movedUnder(e)) return;
+              // A favorite in the split is no tab of the space: it is not chosen.
+              if (!here(id)) ctx.selection.clear();
+              else if (ctx.selection.click(e, id)) return;
+              send({ cmd: "activate_tab", id });
+            }}
             onAuxClick={(e) => e.button === 1 && !movedUnder(e) && send({ cmd: "remove_split", id })}
             onContextMenu={(e) => {
               // On one of several chosen rows: the menu of them all.
@@ -1191,12 +1201,14 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
 }
 
 /** One page of a split row; `ghost`: where a dragged tab would land. */
-function SplitCell({ tab, rt, active, selected, ghost, lifted, onRemove, ...events }: {
+function SplitCell({ tab, rt, active, selected, selectable, ghost, lifted, onRemove, ...events }: {
   tab: TabItem;
   rt: TabRuntime | undefined;
   active?: boolean;
   /** Chosen together with other rows (`selection.ts`). */
   selected?: boolean;
+  /** A tab of the space, which can be chosen; not a favorite that shares the split. */
+  selectable?: boolean;
   ghost?: boolean;
   /** Being dragged: its place stays, empty. */
   lifted?: boolean;
@@ -1206,7 +1218,7 @@ function SplitCell({ tab, rt, active, selected, ghost, lifted, onRemove, ...even
   onContextMenu?: (e: React.MouseEvent) => void;
 }) {
   return (
-    <div className="split-cell" data-select={ghost ? undefined : tab.id} data-selected={selected || undefined} data-cell={ghost ? undefined : tab.id} data-ghost={ghost || undefined} data-lifted={lifted || undefined} data-active={active || undefined} data-unloaded={!ghost && !rt?.loaded ? true : undefined} title={tab.url} {...events}>
+    <div className="split-cell" data-select={!ghost && selectable ? tab.id : undefined} data-selected={selected || undefined} data-cell={ghost ? undefined : tab.id} data-ghost={ghost || undefined} data-lifted={lifted || undefined} data-active={active || undefined} data-unloaded={!ghost && !rt?.loaded ? true : undefined} title={tab.url} {...events}>
       <Favicon url={tab.url} src={rt?.favicon} loading={rt?.loading} />
       <span className="title">{tab.title || hostOf(tab.url)}</span>
       {!ghost && <UnreadCount count={rt?.unread_count} />}

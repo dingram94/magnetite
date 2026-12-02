@@ -1065,6 +1065,8 @@ declare global {
       openSitePanel: () => void;
       siteDataCleared: (r: ClearReport) => void;
       openArchive: () => void;
+      /** The app closed the chosen tabs (`close_tabs`): nothing is chosen any more. */
+      clearSelection: () => void;
       openDownloads: () => void;
       openBookmarks: () => void;
       openHistory: () => void;
@@ -1246,6 +1248,7 @@ const copies = signal<CopyResult>();
 const sitePanelOpens = signal();
 const clearReports = signal<ClearReport>();
 const archiveOpens = signal();
+const selectionClears = signal();
 const downloadsOpens = signal();
 const bookmarksOpens = signal();
 const historyOpens = signal();
@@ -1296,6 +1299,7 @@ window.__magnetite = {
   openSitePanel: sitePanelOpens.emit,
   siteDataCleared: clearReports.emit,
   openArchive: archiveOpens.emit,
+  clearSelection: selectionClears.emit,
   openDownloads: downloadsOpens.emit,
   openBookmarks: bookmarksOpens.emit,
   openHistory: historyOpens.emit,
@@ -1351,6 +1355,8 @@ export const onOpenBookmarks = bookmarksOpens.on;
 export const onOpenHistory = historyOpens.on;
 /** "Open archive" chosen in the palette window. */
 export const onOpenArchive = archiveOpens.on;
+/** The app closed the chosen tabs: the sidebar lets go of them (`selection.ts`). */
+export const onClearSelection = selectionClears.on;
 /** Results of the capture tool, for the sidebar toast. */
 export const onCapture = captures.on;
 export const onSiteDataCleared = clearReports.on;
