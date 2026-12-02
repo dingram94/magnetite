@@ -87,7 +87,7 @@
     "favorites": {
       "label": "Favoriten",
       "intro": "Die Websites oben in der Seitenleiste: Name und Reihenfolge, die Spaces, in denen sie jeweils erscheinen, und ihr Profil.",
-      "intro_help": "Favoriten sind wie Spaces ohne den Space: Sie gehören zu einer bestimmten Website und stehen oben in der Seitenleiste. Jeder kann ein eigenes Profil haben oder eines mit anderen Favoriten und Spaces teilen. So bleiben Anmeldung und Aktivität in einem Favoriten getrennt von derselben Website in einem anderen Favoriten oder Space.\n\nWelche Favoriten bei welchem Space erscheinen, stellst du unabhängig von den Profilen ein. Die Farbe eines Favoriten zeigt sein Profil; du änderst sie, indem du dem Profil eine andere Farbe gibst."
+      "intro_help": "Favoriten sind wie Spaces ohne den Space: Sie gehören zu einer bestimmten Website und stehen oben in der Seitenleiste. Jeder kann ein eigenes Profil haben oder eines mit anderen Favoriten und Spaces teilen. Mit einem eigenen Profil bleiben Anmeldung und Aktivität in einem Favoriten getrennt von derselben Website in einem anderen Favoriten oder Space; was sich ein Profil teilt, ist bei denselben Konten angemeldet.\n\nWelche Favoriten bei welchem Space erscheinen, stellst du unabhängig von den Profilen ein. Die Farbe eines Favoriten zeigt sein Profil; du änderst sie, indem du dem Profil eine andere Farbe gibst."
     },
     "bookmarks": {
       "label": "Lesezeichen",

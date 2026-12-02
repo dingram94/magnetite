@@ -93,7 +93,7 @@
   "profiles": {
     "title": "Profile",
     "hint": "Zum Sortieren ziehen, umbenennen oder zum Anpassen auswählen.",
-    "hint_help": "Die Reihenfolge der Profile in dieser Liste bestimmt, wie sie in Menüs erscheinen. Umbenennen kannst du sie jederzeit.\n\nBeim Löschen eines Profils werden alle Websitedaten gelöscht, die Spaces und Favoriten dieses Profils darin hinterlassen haben, ebenso alle darin installierten Erweiterungen. Das Löschen ist endgültig, geschieht beim nächsten Start von Magnetite und lässt sich nicht widerrufen. Löschen lassen sich nur Profile, die nicht in Gebrauch sind; solange Spaces oder Favoriten zugewiesen sind, geht es nicht.\n\nProfile lassen sich durch eine Farbe unterscheiden. Um die Farbe festzulegen oder zu ändern, wähle das Profil aus und bearbeite seine Einstellungen.",
+    "hint_help": "Die Reihenfolge der Profile in dieser Liste bestimmt, wie sie in Menüs erscheinen. Umbenennen kannst du sie jederzeit, nur das Hauptprofil nicht.\n\nBeim Löschen eines Profils werden alle Websitedaten gelöscht, die Spaces und Favoriten dieses Profils darin hinterlassen haben, ebenso alle darin installierten Erweiterungen. Das Löschen ist endgültig, geschieht beim nächsten Start von Magnetite und lässt sich nicht widerrufen. Löschen lassen sich nur Profile, die nicht in Gebrauch sind; solange Spaces oder Favoriten zugewiesen sind, geht es nicht.\n\nProfile lassen sich durch eine Farbe unterscheiden. Um die Farbe festzulegen oder zu ändern, wähle das Profil aus und bearbeite seine Einstellungen.",
     "used_by_spaces": "Genutzt von Spaces",
     "used_by_favorites": "Genutzt von Favoriten",
     "search_name": "Profil {name}",

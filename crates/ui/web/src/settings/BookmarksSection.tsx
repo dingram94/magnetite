@@ -13,11 +13,8 @@ import type { Info } from "./types";
 
 type Space = Info["spaces"][number];
 
-/**
- * All that is done to the bookmarks of one space. `choose` picks another
- * space, where there is more than one.
- */
-function SpaceBookmarks({ space, spaces, choose, reload }: { space: Space; spaces: Space[]; choose: (id?: string) => void; reload: () => Promise<unknown> }) {
+/** The rows for all that is done to the bookmarks of one space. */
+function SpaceBookmarks({ space, reload }: { space: Space; reload: () => Promise<unknown> }) {
   const { armed, arm } = useArmed(4000);
   const [said, setSaid] = useState<string>();
   const say = (text: string) => { setSaid(text); void reload(); };
@@ -31,12 +28,7 @@ function SpaceBookmarks({ space, spaces, choose, reload }: { space: Space; space
       (e: unknown) => setSaid(e instanceof Error ? e.message : String(e)),
     );
   return (
-    <Group>
-      {spaces.length > 1 && (
-        <Field side label={t("bookmarks.space.label")} hint={space.bookmarks === 0 ? t("bookmarks.none") : t("bookmarks.count", { count: space.bookmarks })} help={t("bookmarks.space.hint_help")}>
-          <PickList options={spaceOptions(spaces)} chosen={[space.id]} label={t("bookmarks.space.pick_label")} width={220} align="right" onChoose={([to]) => choose(to)} />
-        </Field>
-      )}
+    <>
       <Field
         side
         label={t("bookmarks.pinned.label")}
@@ -57,7 +49,7 @@ function SpaceBookmarks({ space, spaces, choose, reload }: { space: Space; space
         </button>
       </Field>
       {said && <p className="set-row set-hint" role="status" style={{ marginTop: 0 }}>{said}</p>}
-    </Group>
+    </>
   );
 }
 
@@ -68,7 +60,17 @@ export function BookmarksSection({ info, reload, item }: { info: Info; reload: (
   const space = info.spaces.find((s) => s.id === chosen) ?? info.spaces.find((s) => s.id === info.active_space) ?? info.spaces[0];
   return (
     <>
-      {space && <SpaceBookmarks key={space.id} space={space} spaces={info.spaces} choose={setChosen} reload={reload} />}
+      {space && (
+        <Group>
+          {/* The list stays as it is when another space is chosen, and keeps the keyboard; the rows below start anew: what one said, what was to be confirmed. */}
+          {info.spaces.length > 1 && (
+            <Field side label={t("bookmarks.space.label")} hint={space.bookmarks === 0 ? t("bookmarks.none") : t("bookmarks.count", { count: space.bookmarks })} help={t("bookmarks.space.hint_help")}>
+              <PickList options={spaceOptions(info.spaces)} chosen={[space.id]} label={t("bookmarks.space.pick_label")} width={220} align="right" onChoose={([to]) => setChosen(to)} />
+            </Field>
+          )}
+          <SpaceBookmarks key={space.id} space={space} reload={reload} />
+        </Group>
+      )}
       <Group>
         <ExportBookmarks spaces={info.spaces} />
       </Group>
