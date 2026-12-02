@@ -753,6 +753,8 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
         const address = addressOf(f);
         const only = f.only_in.map((id) => info.spaces.find((sp) => sp.id === id)?.title).filter(Boolean);
         const profile = info.profiles.find((p) => p.id === profileOf(f));
+        // What each control of the row is described by: two favorites of one name and address differ in their profile alone.
+        const inProfile = named ? `favorite-profile-${f.id}` : undefined;
         return (
           <div
             key={f.id}
@@ -770,6 +772,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
               aria-disabled={list.length < 2 || undefined}
               title={list.length > 1 ? t("spaces.sort.title") : t("spaces.sort.favorite_alone")}
               aria-label={t("spaces.sort.favorite", { name, position: place + 1, total: list.length })}
+              aria-describedby={inProfile}
               onKeyDown={(e) => {
                 const to = e.key === "ArrowUp" ? place - 1 : e.key === "ArrowDown" ? place + 1 : -1;
                 if (to < 0 || to >= list.length) return;
@@ -781,13 +784,14 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
             </span>
             <span className="set-space-icon"><Favicon url={f.url} /></span>
             {/* With its profile: the tag that shows it is in the part of the row a screen reader skips. */}
-            <span className="sr-only" data-search-name>{name} {hostOf(address)}{named && ` ${profileName(profile) ?? t("spaces.profile_name.gone")}`}</span>
+            <span className="sr-only" data-search-name>{name} {hostOf(address)}{named && <> <span id={inProfile}>{profileName(profile) ?? t("spaces.profile_name.gone")}</span></>}</span>
             <input
               key={f.title}
               className="field set-space-name"
               defaultValue={f.title}
               placeholder={hostOf(address)}
               aria-label={t("spaces.favorites.name_label", { name })}
+              aria-describedby={inProfile}
               onBlur={(e) => {
                 const to = e.target.value.trim();
                 if (to !== f.title) void send({ cmd: "rename_tab", id: f.id, title: to }).then(reload);
@@ -808,11 +812,12 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
               className="btn"
               data-danger={armed === f.id || undefined}
               title={removeTitle(info, f)}
+              aria-describedby={inProfile}
               onClick={() => arm(f.id, () => void removeFavorite(f.id).then(reload))}
             >
               {armed === f.id ? t("spaces.favorites.remove_confirm") : t("common.delete")}
             </button>
-            <button className="set-space-go" onClick={() => open("favorites", f.id)} title={t("spaces.everything_about", { name })} aria-label={t("spaces.everything_about", { name })}>
+            <button className="set-space-go" onClick={() => open("favorites", f.id)} title={t("spaces.everything_about", { name })} aria-label={t("spaces.everything_about", { name })} aria-describedby={inProfile}>
               <Forward width={15} height={15} />
             </button>
           </div>
