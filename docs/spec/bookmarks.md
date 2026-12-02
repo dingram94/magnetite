@@ -14,7 +14,10 @@ takes the sidebar's place; the arrow at its top goes back.
 - **One section per space**, in the order of the spaces, whatever space is
   in front. The space's name stands over it, in small capitals of a
   monospace type, with the number of its bookmarks. A click on the name
-  folds the section.
+  folds the section. With more than one profile the name is followed by
+  the space's profile, as a tag in the profile's colour, as beside the
+  space's name in the sidebar: two spaces in two profiles may share a
+  name.
 - Below it the space's **folders and bookmarks**, nested as deep as they
   go. A click on a folder opens or closes it; a closed one shows how many
   bookmarks it holds. Folders start closed.
@@ -40,6 +43,21 @@ The command bar finds bookmarks too (`command-bar.md`).
   the space in front takes it. The sidebar says where it went.
 - An address is saved once per space. Magnetite's own pages and local files
   are not saved.
+- **Move to bookmarks** in the menu of a pinned tab or a pinned folder
+  makes it a bookmark of its space, at the top, and takes it out of
+  Pinned: for one item what "Add pinned tabs to bookmarks → Move…" in
+  Settings is for all of them (below).
+  - A tab becomes a bookmark of its pinned page and is closed: it is in
+    the archive (`archive.md`), should the bookmark not be enough. Where
+    that address is a bookmark already, none is added and the tab leaves
+    all the same.
+  - A folder becomes a bookmark folder with the folders and tabs it
+    holds, and goes with them.
+  - What cannot be a bookmark stays pinned: a tab at one of Magnetite's
+    own pages or a local file, and a smart folder inside the folder, which
+    fills itself. The folder then stays with those, and the sidebar says
+    so. A smart folder and its items do not have the row.
+  - The sidebar says where it went.
 - **Folders**: "New folder" in a space name's menu, "New folder inside" in a
   folder's menu. The new folder asks for its name at once.
 - **Rename** and **Remove** are in the menu of a bookmark or a folder.
@@ -77,6 +95,9 @@ The command bar finds bookmarks too (`command-bar.md`).
     was. A row names its folders, not which folder of that name: two
     folders with one name side by side come back as one. HTML and JSON
     keep them apart.
+  With more than one profile a space is named with its profile in the
+  file, in every format: "Work (Main)". Two spaces may share a name, and
+  the file would not tell them apart. Read back, it is the folder's name.
   The private space is never exported. Nothing is sent anywhere.
 - Settings → Bookmarks shows the bookmarks of one space, the space in
   front until another is chosen from its list (`settings.md`). For that
@@ -105,5 +126,5 @@ bookmark keeps its address, its name and when it was saved.
 - Sorting.
 
 Code: `crates/app/src/state/bookmarks.rs`, `crates/app/src/app/tabs.rs`
-(`open_bookmark`), `crates/ui/web/src/BookmarksView.tsx`,
+(`open_bookmark`), `crates/app/src/app/commands.rs` (`MoveToBookmarks`), `crates/ui/web/src/BookmarksView.tsx`,
 `crates/ui/web/src/LibraryButton.tsx`.

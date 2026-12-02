@@ -20,7 +20,9 @@ share the archive (below, "On other devices").
 - Removing a pinned tab: the minus on its row or a middle click (a tab
   without a loaded page, at its pinned page, and not a smart folder's own
   item), or "Remove from pinned tabs" in its menu (`sidebar.md`). It is
-  archived at its pinned page and comes back as a Today tab.
+  archived at its pinned page and comes back as a Today tab. "Move to
+  bookmarks" in its menu, or in the menu of its folder, archives it the
+  same way (`bookmarks.md`).
 - Removing a favorite in Settings → Favorites (`settings.md`): archived at
   its address, and it comes back as a Today tab.
 
@@ -56,7 +58,11 @@ The period is one of the settings that sync (`sync.md`).
 ## Finding and restoring
 
 - `Cmd+Shift+T`, History → Reopen Closed Tab, or the command "Reopen last
-  archived tab" restores the tab archived last on this device. A tab
+  archived tab" restores the tab archived last on this device. Tabs
+  archived in one go (several chosen in the sidebar, "Archive more",
+  Clear) come back together, on top of Today in the order they stood in,
+  with the one closed last in front; which tabs went together is kept
+  until Magnetite quits, and they come back one by one after that. A tab
   closed on another device comes back from the archive view or the command
   bar.
 - The archive view replaces the sidebar. It opens from the archive and

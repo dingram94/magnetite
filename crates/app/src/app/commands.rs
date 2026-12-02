@@ -263,6 +263,14 @@ pub(super) enum UiCommand {
     CloseTab {
         id: String,
     },
+    /// Close several tabs, each as `CloseTab` would (`App::close_tabs`).
+    CloseTabs {
+        ids: Vec<String>,
+    },
+    /// The tabs chosen together in the sidebar, none once nothing is chosen.
+    SelectTabs {
+        ids: Vec<String>,
+    },
     NewTab {
         url: String,
         #[serde(default)]
@@ -433,10 +441,14 @@ pub(super) enum UiCommand {
         index: usize,
     },
     /// A new folder inside folder `parent`, else at the top of Pinned.
+    /// A new folder, with the tabs `tabs` in it in their order: pinned
+    /// there, wherever they stood.
     NewFolder {
         title: String,
         #[serde(default)]
         parent: Option<String>,
+        #[serde(default)]
+        tabs: Vec<String>,
     },
     RenameFolder {
         id: String,
@@ -469,6 +481,16 @@ pub(super) enum UiCommand {
         id: String,
         #[serde(default)]
         icon: Option<String>,
+    },
+    /// Several tabs to one place, one after the other in their order;
+    /// `index` counts the list without them.
+    MoveTabs {
+        ids: Vec<String>,
+        space: String,
+        section: Section,
+        index: usize,
+        #[serde(default)]
+        folder: Option<String>,
     },
     MoveTab {
         id: String,
@@ -1173,6 +1195,13 @@ pub(super) enum UiCommand {
         #[serde(default)]
         id: Option<String>,
     },
+    /// Pinned tab or folder `id` becomes a bookmark of its space and leaves
+    /// Pinned (its tabs closed, into the archive): for one item what
+    /// `PinnedToBookmarks` with `remove` is for all. The sidebar says what
+    /// happened.
+    MoveToBookmarks {
+        id: String,
+    },
     /// Open a bookmark as a new tab of the space it belongs to, which
     /// comes to the front.
     OpenBookmark {
@@ -1432,6 +1461,8 @@ impl MagnetiteApp {
             }
             UiCommand::ActivateTab { id } => self.activate_tab(engine, &id),
             UiCommand::CloseTab { id } => self.close_tab(engine, &id),
+            UiCommand::CloseTabs { ids } => self.close_tabs(engine, &ids),
+            UiCommand::SelectTabs { ids } => *lock(&self.selected_tabs) = ids,
             UiCommand::NewTab {
                 url,
                 split: true,
@@ -1626,9 +1657,30 @@ impl MagnetiteApp {
                 self.push_state(engine);
                 self.tell_settings_pages(engine);
             }
-            UiCommand::NewFolder { title, parent } => {
-                self.with_state(|s| s.new_folder(&title, parent.as_deref()));
-                self.push_state(engine);
+            UiCommand::NewFolder {
+                title,
+                parent,
+                tabs,
+            } => {
+                let (id, stale) = self.with_state(|s| {
+                    let id = s.new_folder(&title, parent.as_deref());
+                    let space = s.active_space.clone();
+                    let to = Destination {
+                        space: &space,
+                        section: Section::Pinned,
+                        index: 0,
+                        folder: Some(&id),
+                        profile: None,
+                    };
+                    let ((), stale) = moving(s, &tabs, |s| move_tabs(s, &tabs, &to));
+                    (id, stale)
+                });
+                if tabs.is_empty() {
+                    self.push_state(engine);
+                } else {
+                    self.show_moved(engine, &tabs, stale);
+                }
+                return Ok(json!({ "id": id }));
             }
             UiCommand::SetFolderOpen { id, open } => {
                 self.with_state(|s| {
@@ -1708,6 +1760,31 @@ impl MagnetiteApp {
                     };
                     let ((), stale) = moving(s, &ids, |s| move_tabs(s, &ids, &to));
                     (ids, stale)
+                });
+                self.show_moved(engine, &ids, stale);
+            }
+            UiCommand::MoveTabs {
+                ids,
+                space,
+                section,
+                index,
+                folder,
+            } => {
+                let stale = self.with_state(|s| {
+                    // One that is gone meanwhile (a sync, another window) is left out.
+                    let ids: Vec<String> = (ids.iter())
+                        .filter(|id| s.find_tab(id).is_some())
+                        .cloned()
+                        .collect();
+                    let to = Destination {
+                        space: &space,
+                        section,
+                        index,
+                        folder: folder.as_deref(),
+                        profile: None,
+                    };
+                    let ((), stale) = moving(s, &ids, |s| move_tabs(s, &ids, &to));
+                    stale
                 });
                 self.show_moved(engine, &ids, stale);
             }
@@ -1816,9 +1893,13 @@ impl MagnetiteApp {
             UiCommand::ArchiveToday { keep } => {
                 let contents = self.with_state(|s| {
                     let ids = s.today_to_clear(&s.active_space, keep.as_deref());
-                    ids.iter()
+                    // In one go: "Reopen closed tab" brings them all back.
+                    s.begin_closing_together();
+                    let contents = (ids.iter())
                         .filter_map(|id| s.archive_tab(id))
-                        .collect::<Vec<_>>()
+                        .collect::<Vec<_>>();
+                    s.end_closing_together(&ids);
+                    contents
                 });
                 for c in contents {
                     engine.close_content(c);
@@ -2951,6 +3032,38 @@ impl MagnetiteApp {
                 Self::ui_call(engine, "notice", &json!({ "text": text }));
                 return Ok(json!({ "saved": saved.is_some() }));
             }
+            UiCommand::MoveToBookmarks { id } => {
+                let moved = self.with_state(|s| {
+                    let moved = s.pinned_item_to_bookmarks(&id)?;
+                    let space = s.space(&moved.space)?.title.clone();
+                    Some((moved, space))
+                });
+                let Some((moved, space)) = moved.filter(|(m, _)| !m.tabs.is_empty()) else {
+                    let text = t!("app.notices.bookmark_not_moved");
+                    Self::ui_call(engine, "notice", &json!({ "text": text }));
+                    return Ok(json!({ "moved": 0 }));
+                };
+                // Each leaves as "Remove from pinned tabs" takes it: it is
+                // in the archive, should the bookmark not be enough.
+                for tab in &moved.tabs {
+                    self.remove_pinned(engine, tab);
+                }
+                // A folder goes with its tabs. What could not be a bookmark
+                // keeps it.
+                let left = self.with_state(|s| {
+                    s.remove_emptied_folder(&id);
+                    s.folder_mut(&id).is_some()
+                });
+                self.push_state(engine);
+                self.tell_settings_pages(engine);
+                let text = if left {
+                    t!("app.notices.bookmarks_moved_some", space = space)
+                } else {
+                    t!("app.notices.bookmark_moved", space = space)
+                };
+                Self::ui_call(engine, "notice", &json!({ "text": text }));
+                return Ok(json!({ "moved": moved.tabs.len() }));
+            }
             UiCommand::OpenBookmark { id, background } => {
                 self.open_bookmark(engine, &id, background);
             }
@@ -3132,10 +3245,30 @@ impl MagnetiteApp {
                     if spaces.is_empty() {
                         return Err(if named.len() > 1 { t!("app.errors.spaces_gone") } else { t!("app.errors.space_gone") }.to_string());
                     }
+                    // Where there is more than one profile to tell apart,
+                    // each space is named with its own, as its heading in
+                    // the bookmarks view is: two spaces may share a name.
+                    let profiles = &s.sidebar.profiles;
+                    let several =
+                        profiles.iter().filter(|p| !p.ephemeral && !p.isolated).count() > 1;
+                    let profile_of = |sp: &Space| {
+                        let profile = profiles.iter().find(|p| p.id == sp.profile_id)?;
+                        Some(if profile.is_default {
+                            t!("spaces.profile_name.main").to_string()
+                        } else {
+                            profile.name.clone()
+                        })
+                    };
+                    let named: Vec<export::SpaceBookmarks> = (spaces.iter())
+                        .map(|sp| match profile_of(sp).filter(|_| several) {
+                            Some(profile) => export::SpaceBookmarks::named(sp, &profile),
+                            None => (*sp).into(),
+                        })
+                        .collect();
                     let (text, ending) = match format {
-                        BookmarkFormat::Html => (export::space_bookmarks_html(&spaces), "html"),
-                        BookmarkFormat::Json => (export::space_bookmarks_json(&spaces), "json"),
-                        BookmarkFormat::Csv => (export::space_bookmarks_csv(&spaces), "csv"),
+                        BookmarkFormat::Html => (export::space_bookmarks_html(&named), "html"),
+                        BookmarkFormat::Json => (export::space_bookmarks_json(&named), "json"),
+                        BookmarkFormat::Csv => (export::space_bookmarks_csv(&named), "csv"),
                     };
                     let count: usize = (spaces.iter())
                         .map(|sp| sp.bookmarks.iter().flat_map(magnetite_core::SidebarNode::tabs).count())
