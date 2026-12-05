@@ -1118,6 +1118,13 @@ pub(super) enum UiCommand {
     SidebarEdge {
         inside: bool,
     },
+    /// Settings' slider for the hover distance stands at `points`: the
+    /// docked sidebar shows a strip that wide along the window's edge for a
+    /// moment, where the pointer would bring it out were it hidden. The
+    /// answer says whether it is on screen to do so (`shown`).
+    ShowHoverDistance {
+        points: u32,
+    },
     /// The welcome page is done. The browsers chosen there (`import`, keys
     /// of `ImportSources`) are read again now, so what comes in is as new
     /// as it can be; then the page closes. `spaces` has what was chosen
@@ -2660,6 +2667,7 @@ impl MagnetiteApp {
                 Self::apply_layout(engine, &settings.appearance);
                 engine.set_page_frame(settings.appearance.page_frame);
                 engine.set_hover_delay(settings.appearance.hover_delay);
+                engine.set_hover_distance(settings.appearance.hover_distance);
                 engine
                     .set_chrome_toolbar(settings.chrome_toolbar || engine.config().chrome_toolbar);
                 Self::apply_devtools_dock(engine, settings.devtools_dock);
@@ -2828,6 +2836,13 @@ impl MagnetiteApp {
                 engine.sidebar_pressed();
             }
             UiCommand::SidebarEdge { inside } => engine.pointer_at_edge(inside),
+            UiCommand::ShowHoverDistance { points } => {
+                let shown = engine.sidebar_visible();
+                if shown {
+                    Self::ui_call(engine, "hoverDistance", &json!({ "points": points }));
+                }
+                return Ok(json!({ "shown": shown }));
+            }
             UiCommand::FloatSidebar { show, touch } => {
                 let had_focus = engine.float_sidebar_shown() && !show;
                 if show && touch {
@@ -3181,6 +3196,8 @@ impl MagnetiteApp {
                 if done {
                     self.with_state(|s| s.settings.appearance.sidebar_width = width);
                     self.push_state(engine);
+                    // An open Settings page shows the width.
+                    self.tell_settings_pages(engine);
                 }
             }
             // Kept through `EngineEvent::WebPanelResized`.

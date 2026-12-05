@@ -78,12 +78,13 @@ impl Engine {
     /// Pages or a web panel were raised (`show_content`, `show_split`,
     /// `show_web_panel`): what the hidden sidebar has over them goes back
     /// above them. Under Wayland that is the zone's window where it lies
-    /// over the pages (no frame around them); and the floating sidebar while
+    /// over the pages (no frame around them, or a zone wider than the gap
+    /// beside them); and the floating sidebar while
     /// it is out, unless a finger brought it out: a page shown now takes the
     /// keyboard, which sends that one away anyway (`page_took_keyboard`).
     /// `reshown`: as for `panel_stack::keep_above`.
     pub(crate) fn raise_hidden_sidebar(&self, reshown: bool) {
-        if reshown && !crate::cef_app::runs_on_x11() && self.content_inset() == 0 {
+        if reshown && !crate::cef_app::runs_on_x11() && self.edge_width() > self.content_inset() {
             let edge = (self.lock().win.edge.as_ref()).and_then(|e| e.window.clone());
             if let Some(window) = edge.filter(|w| w.is_visible() != 0) {
                 crate::panel_stack::keep_above(&window, None, true);

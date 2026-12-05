@@ -496,6 +496,8 @@ export interface Appearance {
   page_frame: "always" | "windowed" | "never";
   /** How long the pointer rests at the window's edge before the hidden sidebar slides out, in ms, 0 to 1000. */
   hover_delay: number;
+  /** How close to the window's edge the pointer has to come before the hidden sidebar slides out, in points, 1 to 50; 0 leaves it to the window (8, or 3 where a page reaches the edge). */
+  hover_distance: number;
   /** How each space looks beyond its colour, by space id; a space without an entry has `DEFAULT_LOOK`. Kept on this device. */
   looks: Record<Id, SpaceLook>;
 }
@@ -797,6 +799,8 @@ export type Command =
   | { cmd: "float_sidebar"; show: boolean; touch?: boolean }
   /** The pointer arrived at the hidden sidebar's edge or left it (Wayland's edge page); the sidebar slides out after the hover delay. */
   | { cmd: "sidebar_edge"; inside: boolean }
+  /** Settings' slider for the hover distance stands at `points`: the docked sidebar shows a strip that wide along the window's edge for a moment. */
+  | { cmd: "show_hover_distance"; points: number }
   | { cmd: "set_space_color"; id: Id; color: Color | null }
   | { cmd: "set_space_icon_image"; id: Id; data: string | null }
   | { cmd: "set_folder_icon"; id: Id; icon: string | null }
@@ -1014,6 +1018,8 @@ interface Replies {
   get_menu: MenuData;
   get_settings: Info;
   /** `error`: why these keys cannot be a shortcut; nothing changed. */
+  /** `shown`: the docked sidebar is on screen and shows the strip. */
+  show_hover_distance: { shown?: boolean };
   set_shortcut: { error?: string };
   set_space_shortcut: { error?: string };
   search: { results: SearchResult[] };
@@ -1100,6 +1106,8 @@ declare global {
       prompts: (p: { items: PermissionPrompt[] }) => void;
       update: (u: UpdateInfo) => void;
       notice: (n: { text: string }) => void;
+      /** Settings' slider for the hover distance stands at `points`: the docked sidebar shows the strip. */
+      hoverDistance: (d: { points: number }) => void;
       panelNote: (n: PanelNote) => void;
       captureReady: (r: CaptureInfo) => void;
       captureFailed: (r: { error: string }) => void;
@@ -1308,6 +1316,7 @@ const downloads = cached(() => send({ cmd: "downloads" }).then((r) => r.items ??
 const prompts = cached(() => send({ cmd: "permission_prompts" }).then((r) => r.items ?? []));
 const updates = cached(() => send({ cmd: "update_status" }).then((u) => (u.status ? u : undefined)));
 const notices = signal<string>();
+const hoverDistances = signal<number>();
 const panelNotes = cached(() => send({ cmd: "panel_note" }).then((r) => r.note ?? undefined));
 const captures = signal<CaptureEvent>();
 const records = signal();
@@ -1362,6 +1371,7 @@ window.__magnetite = {
   downloads: ({ items }) => downloads.emit(items),
   prompts: ({ items }) => prompts.emit(items),
   notice: ({ text }) => notices.emit(text),
+  hoverDistance: ({ points }) => hoverDistances.emit(points),
   panelNote: panelNotes.emit,
   captureReady: (info) => captures.emit({ kind: "ready", info }),
   captureFailed: ({ error }) => captures.emit({ kind: "failed", error }),
@@ -1414,6 +1424,8 @@ export const subscribe = states.on;
 export const onRecord = records.on;
 /** Short messages from the app ("Split view holds up to four pages"). */
 export const onNotice = notices.on;
+/** The hover distance Settings' slider stands at, in points, as it moves (the docked sidebar shows the strip). */
+export const onHoverDistance = hoverDistances.on;
 /** The notification panel's short message, now (fetched on first use) and each new one. */
 export const onPanelNote = panelNotes.on;
 /** The download list, now and on every change (fetched on first use). */
