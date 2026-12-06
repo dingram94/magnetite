@@ -155,17 +155,23 @@ impl Engine {
     /// Under Wayland: the zone's window at `zone`, or hidden (`None`).
     fn place_edge_window(&self, zone: Option<&Rect>) {
         let existing = (self.lock().win.edge.as_mut()).map(|edge| {
-            edge.zone = zone.cloned();
-            edge.window.clone()
+            let before = std::mem::replace(&mut edge.zone, zone.cloned());
+            (edge.window.clone(), before.map_or(0, |b| b.width))
         });
         match (existing, zone) {
-            (Some(Some(window)), Some(zone)) => {
+            (Some((Some(window), before)), Some(zone)) => {
                 window.set_bounds(Some(zone));
+                // Grown over the pages (a wider hover distance): shown
+                // again, above them, as `raise_hidden_sidebar` does when a
+                // page is shown; a page above it would keep the pointer.
+                let over_pages = zone.width > before && self.edge_width() > self.content_inset();
                 if window.is_visible() == 0 {
                     window.show();
+                } else if over_pages {
+                    crate::panel_stack::keep_above(&window, None, true);
                 }
             }
-            (Some(Some(window)), None) => window.hide(),
+            (Some((Some(window), _)), None) => window.hide(),
             (None, Some(zone)) => self.create_edge_window(zone),
             // Still being made (it shows itself when ready if `zone` still
             // says so), or nothing to hide.
