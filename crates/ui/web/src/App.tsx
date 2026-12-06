@@ -17,7 +17,7 @@ import { openMenuWindow } from "./menuWindow";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
 import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countFolders, countTabs, dropAmongPinned, movedUnder, ProfileBadge, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
-import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, pageZoom, findTab, findTabInSpace, hostOf, onHoverDistance, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, pageZoom, findTab, findTabInSpace, hostOf, onHoverDistance, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { dragging, dropTab, endDrag, indexAfterTaking, movedIds } from "./dnd";
@@ -81,16 +81,6 @@ export function App() {
   useEffect(() => onOpenBookmarks(() => setPanel("bookmarks")), []);
   useEffect(() => onOpenHistory(() => setPanel("history")), []);
   useEffect(() => onRecord(() => void record()), []);
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    // Three seconds from the last notice: the same text sent again stays its full time.
-    let timer = 0;
-    return onNotice((text) => {
-      setNotice(text);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setNotice(null), 3000);
-    });
-  }, []);
   // The strip along the window's edge that brings the hidden sidebar out, while Settings' slider for it moves (points), and whether it shows.
   const [edge, setEdge] = useState({ points: 0, on: false });
   useEffect(() => {
@@ -243,8 +233,6 @@ export function App() {
     ],
   ];
 
-  // Shown over the library views too: "That file was moved or deleted" answers a click in Downloads.
-  const noticeBox = notice && <div className="notice" role="status">{notice}</div>;
   // At its real size: the page grows with the text size, a window point does not.
   const edgeBox = edge.points > 0 && <div className="edge-shown" data-side={dockedSide(state.settings.appearance)} data-on={edge.on || undefined} style={{ width: edge.points / pageZoom() }} aria-hidden />;
   // The pages cover the window's own buttons while the sidebar is hidden; the top bar keeps them.
@@ -254,7 +242,6 @@ export function App() {
     <div className="relative h-full" style={spaceVars}>
       {view}
       {windowButtons && <div className="absolute left-2 top-[15px]">{windowButtons}</div>}
-      {noticeBox}
       {edgeBox}
     </div>
   );
@@ -395,7 +382,6 @@ export function App() {
       </div>
 
       <CaptureToast />
-      {noticeBox}
       {edgeBox}
 
       {/* Footer: archive and downloads left (one button), spaces centred, new right; the slim sidebar stacks them, with only the space in front */}
