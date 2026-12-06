@@ -803,8 +803,8 @@ export type Command =
   | { cmd: "float_sidebar"; show: boolean; touch?: boolean }
   /** The pointer arrived at the hidden sidebar's edge or left it (Wayland's edge page); the sidebar slides out after the hover delay. */
   | { cmd: "sidebar_edge"; inside: boolean }
-  /** Settings' slider for the hover distance stands at `points`: the docked sidebar shows a strip that wide along the window's edge for a moment. */
-  | { cmd: "show_hover_distance"; points: number }
+  /** Settings' slider for the hover distance stands at `points` (0: Auto); with `show` the docked sidebar shows the strip along the window's edge for a moment. */
+  | { cmd: "hover_distance"; points: number; show?: boolean }
   | { cmd: "set_space_color"; id: Id; color: Color | null }
   | { cmd: "set_space_icon_image"; id: Id; data: string | null }
   | { cmd: "set_folder_icon"; id: Id; icon: string | null }
@@ -1021,9 +1021,9 @@ interface Replies {
   /** The menu the menu window shows (`menuWindow.ts`). */
   get_menu: MenuData;
   get_settings: Info;
+  /** `width`: the strip this window takes for the hover distance asked about, in points (Auto and the limits resolved). `shown`: the docked sidebar is on screen to show it. */
+  hover_distance: { width: number; shown: boolean };
   /** `error`: why these keys cannot be a shortcut; nothing changed. */
-  /** `shown`: the docked sidebar is on screen and shows the strip. */
-  show_hover_distance: { shown?: boolean };
   set_shortcut: { error?: string };
   set_space_shortcut: { error?: string };
   search: { results: SearchResult[] };
@@ -1424,7 +1424,6 @@ export const onFindFocus = findFocuses.on;
 export const subscribe = states.on;
 /** A recording is asked for (the sidebar, the top bar and the developer bar listen). */
 export const onRecord = records.on;
-/** Short messages from the app ("Split view holds up to four pages"). */
 /** The hover distance Settings' slider stands at, in points, as it moves (the docked sidebar shows the strip). */
 export const onHoverDistance = hoverDistances.on;
 /** The notification panel's short message, now (fetched on first use) and each new one. */

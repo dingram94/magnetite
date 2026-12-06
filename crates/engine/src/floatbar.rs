@@ -96,7 +96,6 @@ impl Engine {
     /// floating sidebar slides out. 0 leaves it to the window: `EDGE`, or
     /// `EDGE_OVER_PAGE` where a page reaches the edge.
     pub fn set_hover_distance(&self, points: u32) {
-        let points = i32::try_from(points).unwrap_or(0);
         if std::mem::replace(&mut self.lock().hover_distance, points) == points {
             return;
         }
@@ -106,22 +105,22 @@ impl Engine {
         }
     }
 
-    /// The width of the current window's hover zone, in points. Never past
-    /// the far edge of the sidebar that slides out: the pointer that brought
-    /// it out is over it then, and it hides when the pointer leaves it.
+    /// The width of the current window's hover zone, in points.
     pub(crate) fn edge_width(&self) -> i32 {
+        let set = self.lock().hover_distance;
+        self.hover_zone_width(set)
+    }
+
+    /// The width the current window's hover zone takes with the hover
+    /// distance at `points` (0: the window's own), in points: what Settings
+    /// show while their slider moves (`zone_width`).
+    pub fn hover_zone_width(&self, points: u32) -> i32 {
         let framed = self.content_inset() > 0;
-        let (set, sidebar) = {
-            let inner = self.lock();
-            (inner.hover_distance, inner.sidebar_width)
-        };
-        let width = match (set, framed) {
-            (1.., _) => set,
-            (_, true) => EDGE,
-            (_, false) => EDGE_OVER_PAGE,
-        };
-        let margin = if framed { MARGIN } else { 0 };
-        width.min(margin + sidebar).max(1)
+        #[cfg(target_os = "linux")]
+        let border = (self.frame_window()).map_or(0, |frame| self.resize_border(&frame));
+        #[cfg(not(target_os = "linux"))]
+        let border = 0;
+        zone_width(points, framed, self.lock().sidebar_width, border)
     }
 
     /// The pointer arrived in the current window's hover zone (`true`) or
@@ -361,6 +360,23 @@ impl Engine {
     }
 }
 
+/// The hover zone's width, in points, for a hover distance of `points` (0:
+/// the window's own) beside pages with the frame around them (`framed`) or
+/// without, for a floating sidebar `sidebar` points wide. Never past the far
+/// edge of that sidebar: the pointer that brought it out is over it then,
+/// and it hides when the pointer leaves it. Wider than the window's resize
+/// border (`border`), which the zone leaves to the window (`edge.rs`).
+fn zone_width(points: u32, framed: bool, sidebar: i32, border: i32) -> i32 {
+    let set = i32::try_from(points).unwrap_or(i32::MAX);
+    let width = match (set, framed) {
+        (1.., _) => set,
+        (_, true) => EDGE,
+        (_, false) => EDGE_OVER_PAGE,
+    };
+    let margin = if framed { MARGIN } else { 0 };
+    width.min(margin + sidebar).max(border + 1)
+}
+
 /// Show the panel on top without taking the keyboard from the page: hovering
 /// is not choosing. A click into the panel focuses it as usual, and the
 /// pointer moves over it as over a focused window (hover, pointer-out). On
@@ -472,5 +488,24 @@ wrap_window_delegate! {
         // (macOS would otherwise spend it on activating the window).
         fn accepts_first_mouse(&self, _window: Option<&mut Window>) -> State { State::ENABLED }
         fn window_runtime_style(&self) -> RuntimeStyle { RuntimeStyle::ALLOY }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::zone_width;
+
+    #[test]
+    fn the_zone_width_follows_the_setting_within_its_limits() {
+        // Auto: the gap beside framed pages, a thin strip over a page.
+        assert_eq!(zone_width(0, true, 264, 0), 8);
+        assert_eq!(zone_width(0, false, 264, 0), 3);
+        assert_eq!(zone_width(30, false, 264, 0), 30);
+        // Not past a slim sidebar's far edge.
+        assert_eq!(zone_width(50, true, 40, 0), 46);
+        assert_eq!(zone_width(50, false, 40, 0), 40);
+        // Wider than a resize border (Wayland), however narrow the setting.
+        assert_eq!(zone_width(1, true, 264, 4), 5);
+        assert_eq!(zone_width(0, true, 264, 4), 8);
     }
 }

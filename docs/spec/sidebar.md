@@ -488,12 +488,16 @@ Appearance → **Sidebar hover distance** sets the strip's width instead, 1 to
 Reset goes back to, leaves it at 8 and 3. While the slider moves, the docked
 sidebar shows the strip over itself, at the window's edge and at its real
 size, and for a moment after; while the sidebar is hidden, a piece of the
-window's edge below the slider shows it instead. The strip never reaches past the far edge of the sidebar that
-slides out (a slim one can be narrower than 50 points), so the pointer that
-brought it out is over it. Nothing lies over the strip on macOS, Windows and
-X11, where Magnetite looks where the pointer is: a page under it keeps the
-pointer and its clicks. Under Wayland the strip is a window of its own, and a
-page does not notice the pointer inside it. With a hover
+window's edge below the slider shows it instead. The strip never reaches
+past the far edge of the sidebar that slides out (a slim one can be narrower
+than 50 points), so the pointer that brought it out is over it. Nothing lies
+over the strip on macOS, Windows and X11, where Magnetite looks where the
+pointer is: a page under it keeps the pointer and its clicks. Under Wayland
+the strip is a window of its own, and a page does not notice the pointer
+inside it; with the frame around the page, the outer 4 points of a window
+that is neither maximized nor full screen resize it and stay free, so there
+the strip is at least 5 points wide, and the slider's strip shows that
+width. With a hover
 delay (Settings → Appearance, 0 to 1000 ms in steps of 50, 0 by default) the
 pointer has to rest in that strip for that long first: a pointer passing
 over the edge to a window or screen beside this one does not bring the

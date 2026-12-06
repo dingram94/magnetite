@@ -1118,12 +1118,16 @@ pub(super) enum UiCommand {
     SidebarEdge {
         inside: bool,
     },
-    /// Settings' slider for the hover distance stands at `points`: the
-    /// docked sidebar shows a strip that wide along the window's edge for a
-    /// moment, where the pointer would bring it out were it hidden. The
-    /// answer says whether it is on screen to do so (`shown`).
-    ShowHoverDistance {
+    /// Settings' slider for the hover distance stands at `points` (0:
+    /// Auto). The answer has the width the current window's hover zone
+    /// takes for it (`width`, in points) and whether the docked sidebar is
+    /// on screen (`shown`). With `show` the docked sidebar shows a strip
+    /// that wide along the window's edge for a moment, where the pointer
+    /// would bring it out were it hidden.
+    HoverDistance {
         points: u32,
+        #[serde(default)]
+        show: bool,
     },
     /// The welcome page is done. The browsers chosen there (`import`, keys
     /// of `ImportSources`) are read again now, so what comes in is as new
@@ -2837,12 +2841,12 @@ impl MagnetiteApp {
                 engine.sidebar_pressed();
             }
             UiCommand::SidebarEdge { inside } => engine.pointer_at_edge(inside),
-            UiCommand::ShowHoverDistance { points } => {
-                let shown = engine.sidebar_visible();
-                if shown {
-                    Self::ui_call(engine, "hoverDistance", &json!({ "points": points }));
+            UiCommand::HoverDistance { points, show } => {
+                let (width, shown) = (engine.hover_zone_width(points), engine.sidebar_visible());
+                if show && shown {
+                    Self::ui_call(engine, "hoverDistance", &json!({ "points": width }));
                 }
-                return Ok(json!({ "shown": shown }));
+                return Ok(json!({ "width": width, "shown": shown }));
             }
             UiCommand::FloatSidebar { show, touch } => {
                 let had_focus = engine.float_sidebar_shown() && !show;

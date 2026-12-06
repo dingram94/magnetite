@@ -61,10 +61,7 @@ impl Engine {
             watch(self.current_window(), frame, zone);
             return;
         }
-        // Over a page (no frame around the pages) the page covers the
-        // border anyway.
-        let border =
-            self.content_inset() > 0 && frame.is_maximized() == 0 && frame.is_fullscreen() == 0;
+        let border = self.resize_border(frame) > 0;
         let zone = zone.map(|zone| {
             if border {
                 clear_of_border(zone, &frame.bounds())
@@ -73,6 +70,19 @@ impl Engine {
             }
         });
         self.place_edge_window(zone.as_ref());
+    }
+
+    /// How many of `frame`'s outer points the hover zone leaves to the
+    /// frame's resize border: `RESIZE_BORDER` under Wayland while the window
+    /// is neither maximized nor full screen, else none. Over a page (no
+    /// frame around the pages) the page covers the border anyway, and under
+    /// X11 nothing lies over it.
+    pub(crate) fn resize_border(&self, frame: &Window) -> i32 {
+        let free = !crate::cef_app::runs_on_x11()
+            && self.content_inset() > 0
+            && frame.is_maximized() == 0
+            && frame.is_fullscreen() == 0;
+        if free { RESIZE_BORDER } else { 0 }
     }
 
     /// Pages or a web panel were raised (`show_content`, `show_split`,
@@ -279,7 +289,8 @@ fn in_zone(at: (i32, i32), width: u32, frame: &Rect, zone: &Rect) -> bool {
 }
 
 /// `zone` without the frame's resize border (`RESIZE_BORDER`), for a frame
-/// whose bounds are `frame`. Both in screen DIP.
+/// whose bounds are `frame`. Both in screen DIP. The zone is wider than the
+/// border (`Engine::hover_zone_width`), so some of it is always left.
 fn clear_of_border(zone: &Rect, frame: &Rect) -> Rect {
     let left = zone.x.max(frame.x + RESIZE_BORDER);
     let right = (zone.x + zone.width).min(frame.x + frame.width - RESIZE_BORDER);

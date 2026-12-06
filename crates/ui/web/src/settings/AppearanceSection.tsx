@@ -193,7 +193,7 @@ function TextSample({ from, to }: { from: number; to: number }) {
   );
 }
 
-/** The hover distance a window has of its own beside its pages, in points (`floatbar.rs`, `EDGE`). */
+/** Where the hover distance's slider stands for Auto: the strip beside framed pages, in points (`floatbar.rs`, `EDGE`). */
 const OWN_HOVER_DISTANCE = 8;
 /** The widest hover distance, in points (`settings.rs`, `MAX_HOVER_DISTANCE`). */
 const MAX_HOVER_DISTANCE = 50;
@@ -203,7 +203,7 @@ const MAX_HOVER_DISTANCE = 50;
  * its real size: a piece of the window with its edge on the sidebar's side
  * and the strip `points` wide on it. Only while the sidebar is hidden: the
  * docked one shows the strip over itself, at the window's own edge
- * (`show_hover_distance`). The page grows with the text size, a window
+ * (`hover_distance`). The page grows with the text size, a window
  * point does not, hence the division.
  */
 function EdgeSample({ points, side }: { points: number; side: "left" | "right" }) {
@@ -244,16 +244,18 @@ const DENSITIES = [
 
 /** Layout, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width, hover delay and hover distance. */
 export function AppearanceSection({ info, update, open }: { info: Info; update: (patch: SettingsPatch) => void; open: (section: string) => void }) {
-  const { draft, set, preview } = useAppearance(info, update);
-  // Whether the docked sidebar is on screen, where the hover distance shows as the slider moves; else a sample here does.
-  const [docked, setDocked] = useState(true);
+  const { saved, draft, set, preview } = useAppearance(info, update);
+  // The strip this window takes for the hover distance (the app resolves Auto, the frame and the sidebar's width), and whether the docked sidebar is on screen to show it as the slider moves; else a sample here does.
+  const [zone, setZone] = useState({ width: 0, shown: true });
+  const askZone = (points: number, show: boolean) => send({ cmd: "hover_distance", points, show }).then(setZone);
+  // Again after every saved change: the frame around the page and the sidebar's width change the strip too.
   useEffect(() => {
-    send({ cmd: "get_state" }).then((s) => setDocked(s.sidebar_visible ?? true));
-  }, []);
+    void askZone(draft.hover_distance, false);
+  }, [saved]);
   const hoverDistance = (v: number, now: boolean) => {
     if (now) set({ hover_distance: v }, true);
     else preview({ hover_distance: v });
-    send({ cmd: "show_hover_distance", points: v || OWN_HOVER_DISTANCE }).then((r) => setDocked(r.shown ?? true));
+    void askZone(v, true);
   };
   return (
     <>
@@ -321,7 +323,7 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
       </Field>
       <Field side label={t("settings.appearance.hover_distance.label")} hint={t("settings.appearance.hover_distance.hint")} help={t("settings.appearance.hover_distance.hint_help")}>
         <Slider label={t("settings.appearance.hover_distance.label")} value={draft.hover_distance} min={1} max={MAX_HOVER_DISTANCE} step={1} unit=" pt" reset={0} rest={{ at: OWN_HOVER_DISTANCE, text: t("settings.appearance.hover_distance.automatic") }} onChange={hoverDistance} />
-        {!docked && <EdgeSample points={draft.hover_distance || OWN_HOVER_DISTANCE} side={dockedSide(draft)} />}
+        {!zone.shown && zone.width > 0 && <EdgeSample points={zone.width} side={dockedSide(draft)} />}
       </Field>
       </Group>
       <Group>

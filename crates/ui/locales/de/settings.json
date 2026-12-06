@@ -633,7 +633,7 @@
     "hover_distance": {
       "label": "Auslösebereich der Seitenleiste",
       "hint": "Wie nah der Mauszeiger dem Fensterrand kommen muss, bis die ausgeblendete Seitenleiste hereingleitet.",
-      "hint_help": "Automatisch sind es 8 Punkte und 3, wo eine Seite bis an den Fensterrand reicht, damit der Rand der Seite erreichbar bleibt. Unter Linux mit Wayland bemerkt eine Seite den Mauszeiger innerhalb dieses Streifens nicht.",
+      "hint_help": "Automatisch sind es 8 Punkte und 3, wo eine Seite bis an den Fensterrand reicht, damit der Rand der Seite erreichbar bleibt. Unter Linux mit Wayland bemerkt eine Seite den Mauszeiger innerhalb dieses Streifens nicht, und mit dem Rahmen um die Seite ändern die äußeren 4 Punkte die Fenstergröße: Dort ist der Streifen mindestens 5 Punkte breit.",
       "automatic": "Auto",
       "sample": "Der Streifen in Originalgröße"
     },

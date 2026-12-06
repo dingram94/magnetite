@@ -303,7 +303,7 @@ pub(crate) struct Inner {
     pub hover_delay_ms: u32,
     /// The hover zone's width in points, 0 for the window's own
     /// (`set_hover_distance`).
-    pub hover_distance: i32,
+    pub hover_distance: u32,
     /// In which window's hover zone the pointer rests and since when, while
     /// that window's floating sidebar waits for the hover delay
     /// (`pointer_at_edge`).
