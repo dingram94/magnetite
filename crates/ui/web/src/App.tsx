@@ -1,3 +1,4 @@
+import { useFloatLeaving } from "./floating";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArchiveView } from "./ArchiveView";
 import { BookmarksView } from "./BookmarksView";
@@ -76,7 +77,7 @@ export function App() {
   const pickIcon = useCallback<RowContext["pickIcon"]>((at, current, onPick, allowDefault) => setIconPicker({ ...at, current, onPick, allowDefault }), []);
 
   useEffect(() => subscribe(setState), []);
-  const shownAt = useFloatLifecycle();
+  const { shownAt, leaving } = useFloatLifecycle();
   useEffect(() => onOpenArchive(() => setPanel("archive")), []);
   useEffect(() => onOpenDownloads(() => setPanel("downloads")), []);
   useEffect(() => onOpenBookmarks(() => setPanel("bookmarks")), []);
@@ -126,9 +127,10 @@ export function App() {
   // Text size and density of this page, set before it paints.
   const textScale = state?.settings.appearance.text_scale;
   const density = state?.settings.appearance.density;
+  const animations = state?.settings.appearance.animations;
   useLayoutEffect(() => {
-    if (textScale !== undefined && density !== undefined) applyAppearance({ text_scale: textScale, density });
-  }, [textScale, density]);
+    if (textScale !== undefined && density !== undefined) applyAppearance({ text_scale: textScale, density, animations: animations ?? true });
+  }, [textScale, density, animations]);
 
   // The slim sidebar (Settings → Appearance): only icons, its menus in a
   // window of their own (`menuWindow.tsx`). It takes its full width while it
@@ -308,7 +310,7 @@ export function App() {
 
 
   return (
-    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-side={side} data-slim={slimView || undefined} key={FLOAT ? shownAt : undefined}>
+    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side} data-slim={slimView || undefined} key={FLOAT ? shownAt : undefined}>
       {!FLOAT && !slim && <SidebarResizer side={side} />}
       {/* With the top bar on, it holds the band and the address (TopBar.tsx); the floating sidebar keeps its own, but for a slim one. */}
       {!topBar && !slim && (<>
@@ -449,12 +451,13 @@ export function App() {
 
 /**
  * Close, minimize and full screen for the floating sidebar on macOS, drawn
- * like the window's own buttons, which the pages cover while it is out.
+ * like the window's own buttons, which the pages cover while it is out; and
+ * for the floating top bar, whose window has none (`TopBar.tsx`).
  */
-function WindowButtons() {
-  // The floating sidebar must not stay out over a window that left or changed size.
+export function WindowButtons({ hide = () => send({ cmd: "float_sidebar", show: false }) }: { hide?: () => void }) {
+  // The floating sidebar (or top bar, `hide`) must not stay out over a window that left or changed size.
   const act = (cmd: "window_minimize" | "window_fullscreen") => {
-    send({ cmd: "float_sidebar", show: false });
+    hide();
     send({ cmd });
   };
   return (
@@ -474,10 +477,12 @@ function WindowButtons() {
 
 /**
  * Floating sidebar only: hide shortly after the pointer leaves (it may come
- * right back), and report each appearance so the slide-in plays again.
+ * right back), report each appearance so the slide-in plays again, and
+ * whether it slides out now.
  */
-function useFloatLifecycle(): number {
+function useFloatLifecycle(): { shownAt: number; leaving: boolean } {
   const [shownAt, setShownAt] = useState(0);
+  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()));
   useEffect(() => {
     if (!FLOAT) return;
     let timer: number | undefined;
@@ -503,5 +508,5 @@ function useFloatLifecycle(): number {
       document.removeEventListener("visibilitychange", visible);
     };
   }, []);
-  return shownAt;
+  return { shownAt, leaving };
 }

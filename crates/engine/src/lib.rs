@@ -49,6 +49,7 @@ mod extensions;
 mod favicon;
 mod find;
 mod floatbar;
+mod floattop;
 mod frame;
 mod fullscreen;
 mod glyphs;
@@ -121,6 +122,7 @@ pub use events::{
 };
 pub use extensions::{ExtensionInfo, NewTabPage, is_extension_id};
 pub use find::FindQuery;
+pub use floatbar::HoverEdge;
 pub use frame::{PageFrame, SidebarSide};
 pub use keymap::{Action, Combo, First, KeysError, Overrides, Priorities};
 pub use keys::set_page_first_sites;

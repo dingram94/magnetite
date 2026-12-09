@@ -17,7 +17,7 @@ pub(crate) mod webview2;
 
 pub use default_browser::{handles, open_default_apps};
 pub use dividers::{DividerKey, put_panel_grip_below, set_dividers};
-pub use edge::{pointer_in_edge_zone, set_edge_zone};
+pub(crate) use edge::{pointer_in_edge_zone, set_edge_zone};
 pub use hotkey::set_quick_search_hotkey;
 pub use layers::{hide_peek_backdrop, set_focus_ring, show_peek_backdrop};
 pub use running::{installer_ready, mark_running};
@@ -40,6 +40,27 @@ unsafe extern "system" {
     fn GetWindowRect(hwnd: *mut c_void, rect: *mut [i32; 4]) -> i32;
     fn GetDpiForWindow(hwnd: *mut c_void) -> u32;
     fn SetWindowRgn(hwnd: *mut c_void, region: *mut c_void, redraw: i32) -> i32;
+    fn ReleaseCapture() -> i32;
+    fn PostMessageW(hwnd: *mut c_void, message: u32, wparam: usize, lparam: isize) -> i32;
+}
+
+const WM_NCLBUTTONDOWN: u32 = 0x00A1;
+/// The hit test's answer for a title bar.
+const HTCAPTION: usize = 2;
+
+/// Let the pointer that is pressed now move the window `handle`, as a press
+/// on its title bar would: the press went to one of the frame's own windows
+/// over it (the floating top bar), which lets go of the pointer first.
+pub fn drag_window(handle: cef::sys::cef_window_handle_t) {
+    let hwnd = handle.0.cast::<c_void>();
+    if hwnd.is_null() {
+        return;
+    }
+    // SAFETY: plain calls from the UI thread, which owns both windows.
+    unsafe {
+        ReleaseCapture();
+        PostMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    }
 }
 
 #[link(name = "gdi32")]

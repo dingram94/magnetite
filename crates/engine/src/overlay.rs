@@ -335,6 +335,10 @@ wrap_window_delegate! {
             if open && self.slot == Slot::Find {
                 engine.close_find(false);
             }
+            // A floating top bar that stayed for this pop-up may go.
+            if open && self.slot == Slot::Overlay {
+                engine.bar_popup_closed();
+            }
         }
         fn parent_window(
             &self,

@@ -206,9 +206,10 @@ export function SettingsPage() {
   // Text size and density of this page, as saved.
   const textScale = info?.settings.appearance.text_scale;
   const density = info?.settings.appearance.density;
+  const animations = info?.settings.appearance.animations;
   useLayoutEffect(() => {
-    if (textScale !== undefined && density !== undefined) applyAppearance({ text_scale: textScale, density });
-  }, [textScale, density]);
+    if (textScale !== undefined && density !== undefined) applyAppearance({ text_scale: textScale, density, animations: animations ?? true });
+  }, [textScale, density, animations]);
   if (!info) return <div className="h-full" />;
   const settings = info.settings;
   const update = (patch: SettingsPatch) => {
