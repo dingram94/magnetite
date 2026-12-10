@@ -1,6 +1,7 @@
 //! Windows-only window looks: rounded corners through the Desktop Window
 //! Manager (DWM) for floating windows, and a window region for pages.
 
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -42,6 +43,62 @@ unsafe extern "system" {
     fn SetWindowRgn(hwnd: *mut c_void, region: *mut c_void, redraw: i32) -> i32;
     fn ReleaseCapture() -> i32;
     fn PostMessageW(hwnd: *mut c_void, message: u32, wparam: usize, lparam: isize) -> i32;
+    fn SetWindowsHookExW(
+        id: i32,
+        hook: unsafe extern "system" fn(i32, usize, isize) -> isize,
+        module: *mut c_void,
+        thread: u32,
+    ) -> *mut c_void;
+    fn UnhookWindowsHookEx(hook: *mut c_void) -> i32;
+    fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetCurrentThreadId() -> u32;
+}
+
+const WH_CBT: i32 = 5;
+/// The CBT hook's code for "a window is about to become the active one".
+const HCBT_ACTIVATE: i32 = 5;
+
+thread_local! {
+    /// The window `without_activating` keeps from becoming the active one
+    /// while it runs (0: none).
+    static QUIET: Cell<usize> = const { Cell::new(0) };
+}
+
+unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: isize) -> isize {
+    if code == HCBT_ACTIVATE && wparam == QUIET.get() {
+        // Nonzero: the window is not activated.
+        return 1;
+    }
+    // SAFETY: passes the call on, as every hook procedure must.
+    unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) }
+}
+
+/// Run `show`, which shows and raises the window `handle`, without making
+/// it the active window: the keyboard stays where it is. Views activates
+/// every window it shows normally, and CEF has no inactive show, so a hook
+/// on this thread refuses that activation while `show` runs. A click into
+/// the window activates it as usual.
+pub fn without_activating(handle: cef::sys::cef_window_handle_t, show: impl FnOnce()) {
+    // SAFETY: a hook for this thread only, removed again below.
+    let hook = unsafe {
+        SetWindowsHookExW(
+            WH_CBT,
+            refuse_activation,
+            std::ptr::null_mut(),
+            GetCurrentThreadId(),
+        )
+    };
+    QUIET.set(handle.0 as usize);
+    show();
+    QUIET.set(0);
+    if !hook.is_null() {
+        // SAFETY: the hook set above.
+        unsafe { UnhookWindowsHookEx(hook) };
+    }
 }
 
 const WM_NCLBUTTONDOWN: u32 = 0x00A1;

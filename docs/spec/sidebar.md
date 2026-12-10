@@ -608,13 +608,16 @@ pages reach the window's top. It switches at once.
   ("Hiding and resizing") counts for it too. On Windows and Linux only
   the window in use reacts. Under Wayland the strip is a window of its own,
   as the sidebar's, and a press or a finger on it brings the bar at once.
-- The bar slides in from the top and, when it leaves, out again before it
-  is gone, unless Animations are off ("Hiding and resizing").
+- What the bar holds slides in from the top and, when the bar leaves, out
+  again before it is gone, unless Animations are off ("Hiding and
+  resizing"). The bar's background stays in place meanwhile, as its window
+  does.
 - The bar leaves a moment after the pointer left it, or on Esc once a click
-  gave it the keyboard. It stays while one of its small windows is open
-  (the site controls, the copy menu, an extension's menu, the list of
-  extensions), and slides in for one that a key opens. A bar a finger
-  brought leaves when a page takes the keyboard back.
+  gave it the keyboard; the keyboard then goes back to the page. It stays
+  while one of its small windows is open (the site controls, the copy
+  menu, an extension's menu, the list of extensions), and slides in for one
+  that a key opens. A bar a finger brought leaves when a page takes the
+  keyboard back.
 - The bar that slid in has everything the docked one has. On macOS it draws
   the window's close, minimize and full screen buttons itself, at its left
   end: the window's own are hidden while the bar hides, as they would lie

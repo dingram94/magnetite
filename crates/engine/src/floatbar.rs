@@ -526,7 +526,7 @@ pub(crate) fn zone_width(points: u32, framed: bool, sidebar: i32, border: i32) -
 /// is not choosing. A click into the panel focuses it as usual, and the
 /// pointer moves over it as over a focused window (hover, pointer-out). On
 /// Linux the window system gives a window that is shown the keyboard all the
-/// same: the floating sidebar hands it back (`quiet_float_sidebar`).
+/// same: the floating panels hand it back (`quiet_float_sidebar`).
 pub(crate) fn show_quietly(window: &Window) {
     #[cfg(target_os = "macos")]
     {
@@ -536,7 +536,12 @@ pub(crate) fn show_quietly(window: &Window) {
             window.bring_to_top();
         });
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    crate::win::without_activating(window.window_handle(), || {
+        window.show();
+        window.bring_to_top();
+    });
+    #[cfg(target_os = "linux")]
     {
         window.show();
         window.bring_to_top();

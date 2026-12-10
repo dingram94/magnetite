@@ -666,11 +666,12 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .window-buttons svg .fill { fill: rgba(0, 0, 0, 0.6); stroke: none; }
 .window-buttons:hover svg { opacity: 1; }
 
-/* the floating top bar slides in each time it appears, from the window's top edge */
-[data-float-top] { animation: float-in-top 170ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* the floating top bar's contents slide in each time it appears, from the window's top edge;
+   the bar's background stays, as its window does, so no strip of the page behind shows below it */
+[data-float-top] > * { animation: float-in-top 170ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes float-in-top { from { transform: translateY(-12px); opacity: 0.4; } }
 /* and out before its window hides (floating.ts); 140ms is `SLIDE_OUT_MS` in floatbar.rs */
-[data-float-top][data-leaving] { animation: float-out-top 140ms ease-in forwards; }
+[data-float-top][data-leaving] > * { animation: float-out-top 140ms ease-in forwards; }
 @keyframes float-out-top { to { transform: translateY(-12px); opacity: 0.4; } }
 /* its window buttons sit where the system's do in the docked bar */
 [data-float-top] .window-buttons { padding: 0 14px 0 6px; }

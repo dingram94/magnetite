@@ -606,7 +606,7 @@
     },
     "top_bar_auto_hide": {
       "label": "Obere Leiste ausblenden",
-      "hint": "Die obere Leiste nimmt über den Seiten keinen Platz ein. Sie gleitet über sie herein, sobald der Mauszeiger an den oberen Fensterrand kommt, und verschwindet, wenn er sie verlässt. Die Verzögerung weiter unten gilt auch für sie."
+      "hint": "Die obere Leiste nimmt über den Seiten keinen Platz ein. Sie gleitet über sie herein, sobald der Mauszeiger an den oberen Fensterrand kommt, und verschwindet, wenn er sie verlässt. Die Verzögerung am Fensterrand weiter unten gilt auch für sie."
     },
     "top_bar_hover_distance": {
       "label": "Auslösebereich der oberen Leiste",
@@ -666,8 +666,8 @@
       "hint": "Die Seiten nehmen den Rest des Fensters ein."
     },
     "hover_delay": {
-      "label": "Verzögerung der Seitenleiste",
-      "hint": "Wie lange der Mauszeiger am Fensterrand verweilen muss, bis die ausgeblendete Seitenleiste hereingleitet. Mit Verzögerung kannst du den Mauszeiger darüber hinweg zu einem Fenster oder Bildschirm daneben bewegen."
+      "label": "Verzögerung am Fensterrand",
+      "hint": "Wie lange der Mauszeiger am Fensterrand verweilen muss, bis die ausgeblendete Seitenleiste oder obere Leiste hereingleitet. Mit Verzögerung kannst du den Mauszeiger darüber hinweg zu einem Fenster oder Bildschirm daneben bewegen."
     },
     "hover_distance": {
       "label": "Auslösebereich der Seitenleiste",

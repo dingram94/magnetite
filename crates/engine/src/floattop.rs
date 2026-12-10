@@ -188,9 +188,21 @@ impl Engine {
                     crate::panel_stack::keep_above(&window, self.top_page().as_ref(), false);
                     self.float_leaving(HoverEdge::Top, false);
                 } else {
+                    // A click gave it the keyboard: back to the page, as
+                    // the floating sidebar gives it. Windows would leave it
+                    // with the hidden window.
+                    let had_keys = window.is_active() != 0;
                     // At once when the bar gets its row back, and before a
                     // page's full screen.
                     self.hide_sliding(&window, HoverEdge::Top, may);
+                    if had_keys {
+                        #[cfg(target_os = "linux")]
+                        self.keyboard_to_page(None);
+                        #[cfg(not(target_os = "linux"))]
+                        if let Some(page) = self.top_page_id() {
+                            self.focus_content(page);
+                        }
+                    }
                 }
             }
             None if show => self.create_float_top_bar(bounds),
