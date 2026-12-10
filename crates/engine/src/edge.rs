@@ -117,7 +117,7 @@ impl Engine {
             ];
             for (edge, _) in over_pages.into_iter().filter(|&(_, over)| over) {
                 let zone =
-                    { edge.window(&mut self.lock().win).as_ref() }.and_then(|e| e.window.clone());
+                    (edge.window(&mut self.lock().win).as_ref()).and_then(|e| e.window.clone());
                 if let Some(window) = zone.filter(|w| w.is_visible() != 0) {
                     crate::panel_stack::keep_above(&window, None, true);
                 }
@@ -194,7 +194,7 @@ impl Engine {
     /// Under Wayland: the window of the zone at `edge` at `zone`, or hidden
     /// (`None`).
     fn place_edge_window(&self, edge: HoverEdge, zone: Option<&Rect>) {
-        let existing = { edge.window(&mut self.lock().win).as_mut() }.map(|at| {
+        let existing = (edge.window(&mut self.lock().win).as_mut()).map(|at| {
             let before = std::mem::replace(&mut at.zone, zone.cloned());
             (at.window.clone(), before)
         });
