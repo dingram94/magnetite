@@ -128,6 +128,8 @@ export interface Space {
   profile_id: Id;
   /** The keys saved for the space; those that count are in `UiState.space_keys`. */
   shortcut?: string;
+  /** The space's own auto-archive time in hours (`NEVER_ARCHIVE`: never); none follows `Settings.auto_archive_hours`. It syncs with the space. */
+  auto_archive_hours?: number;
   pinned: SidebarNode[];
   today: TabItem[];
   /** Saved addresses in folders. No tabs: one opens as a new tab of this space. */
@@ -401,7 +403,7 @@ export interface Settings {
   pinned_extensions: string[];
   /** Look for a new release at start and every five hours. */
   check_updates: boolean;
-  /** What a click on the sidebar's archive and downloads button opens. */
+  /** What a click on the sidebar's library button opens, and the icon it shows (Settings → General). */
   library_opens: LibraryView;
   /** What New Tab opens: the command bar, or the page of the extension that replaces the new tab page in the space's profile (the command bar where there is none). */
   new_tab_opens: "command_bar" | "extension";
@@ -417,6 +419,8 @@ export interface Settings {
   global_privacy_control: boolean;
   /** Block the cookies of sites embedded in other sites' pages, in every profile (Settings → Data and privacy). */
   block_third_party_cookies: boolean;
+  /** Direct connections (calls) take the browser's own route only and name no local address (Settings → Data and privacy). */
+  limit_direct_connections: boolean;
   /** Look up website addresses with the system's resolver only, not Chromium's own DNS client or Secure DNS (Settings → Network). */
   system_dns: boolean;
   /** Where downloads go (Settings → General): `folder` as a whole path, empty for the system's Downloads folder; `ask` to be asked for each file. A patch can empty `folder`; a new one comes from `choose_download_folder`. */
@@ -464,7 +468,7 @@ export interface DeviceConfig {
   save_data: boolean | null;
 }
 
-/** A full-height view behind the sidebar's archive and downloads button. */
+/** A full-height view behind the sidebar's library button. */
 export type LibraryView = "archive" | "downloads" | "bookmarks" | "history";
 
 /** A keyword, a space and a query in the command bar search `url` (`%s`: the query). */
@@ -508,6 +512,8 @@ export interface Appearance {
   slim_sidebar: boolean;
   /** How big the slim sidebar's icons are (`SLIM_ICON_PX`); it is as wide as they need. */
   slim_icons: SlimIcons;
+  /** How the footer shows the spaces (`SpaceSwitcher.tsx`). */
+  space_switcher: SpaceSwitcherStyle;
   /** When the frame shows around the pages (`windowed`: not in full screen); without it they reach the window's edges. */
   page_frame: "always" | "windowed" | "never";
   /** The corner of the page area the notification panel sits in. */
@@ -554,6 +560,9 @@ export type SlimIcons = "very_small" | "small" | "medium" | "large";
 
 /** An icon's size in the slim sidebar, in px (`SlimIcons::size` in the app, which makes the sidebar that wide). */
 export const SLIM_ICON_PX: Record<SlimIcons, number> = { very_small: 16, small: 20, medium: 24, large: 28 };
+
+/** How the footer shows the spaces: an icon each, a dot each, or only arrows to the previous and next one. */
+export type SpaceSwitcherStyle = "icons" | "dots" | "arrows";
 
 /** A side of the window the sidebar can be docked on. */
 export type SidebarSide = "left" | "right";
@@ -835,6 +844,8 @@ export type Command =
   /** Settings' slider for the hover distance stands at `points` (0: Auto); with `show` the docked sidebar shows the strip along the window's edge for a moment. */
   | { cmd: "hover_distance"; points: number; show?: boolean }
   | { cmd: "set_space_color"; id: Id; color: Color | null }
+  /** `hours` null: the space follows Settings again. */
+  | { cmd: "set_space_archive"; id: Id; hours: number | null }
   | { cmd: "set_space_icon_image"; id: Id; data: string | null }
   | { cmd: "set_folder_icon"; id: Id; icon: string | null }
   | { cmd: "toggle_devtools" }
@@ -986,6 +997,12 @@ export interface SearchResult {
   favicon?: string | null;
 }
 
+/** The visited site the typed text is the start of (`Autofill` in crates/app/src/state/search.rs): `text` completes the input, `url` is the site's start page. */
+export interface Autofill {
+  text: string;
+  url: string;
+}
+
 /** One visit in the history (`history.rs` in the app). */
 export interface Visit {
   id: Id;
@@ -1055,7 +1072,7 @@ interface Replies {
   /** `error`: why these keys cannot be a shortcut; nothing changed. */
   set_shortcut: { error?: string };
   set_space_shortcut: { error?: string };
-  search: { results: SearchResult[] };
+  search: { results: SearchResult[]; autofill?: Autofill };
   archive: { items: ArchiveItem[] };
   history: { items: Visit[] };
   make_default_browser: { default_browser: DefaultBrowser };

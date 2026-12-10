@@ -137,7 +137,8 @@ pub struct Settings {
     pub chromium_pins_seen: HashMap<String, Vec<String>>,
     /// Look for a new release at start and every five hours (`update.rs`).
     pub check_updates: bool,
-    /// What a click on the sidebar's archive and downloads button opens.
+    /// What a click on the sidebar's library button opens; the button shows
+    /// that view's icon.
     pub library_opens: LibraryView,
     /// What New Tab opens (⌘T, the New Tab row, "+" → New Tab): the command
     /// bar, or the page an extension shows in place of Chromium's new tab
@@ -164,6 +165,10 @@ pub struct Settings {
     /// profile (`tracking-protection.md`). On unless turned off. Not synced,
     /// as the other settings of this kind.
     pub block_third_party_cookies: bool,
+    /// Direct connections (calls) take the browser's own route only and
+    /// name no local address (`tracking-protection.md`). Not synced:
+    /// networks differ from device to device.
+    pub limit_direct_connections: bool,
     /// Look up website addresses with the system's resolver only, not with
     /// Chromium's own DNS client or its Secure DNS (`set_system_dns`). Not
     /// synced: networks differ from device to device.
@@ -486,6 +491,9 @@ pub struct Appearance {
     pub slim_sidebar: bool,
     /// How big the slim sidebar's icons are; it is as wide as they need.
     pub slim_icons: SlimIcons,
+    /// How the footer shows the spaces: an icon each, a dot each, or only
+    /// arrows to the previous and next one.
+    pub space_switcher: SpaceSwitcher,
     /// When the frame shows around the pages; without it they reach the
     /// window's edges.
     pub page_frame: magnetite_engine::PageFrame,
@@ -549,6 +557,7 @@ impl Default for Appearance {
             extension_bar: false,
             slim_sidebar: false,
             slim_icons: SlimIcons::Medium,
+            space_switcher: SpaceSwitcher::Icons,
             page_frame: magnetite_engine::PageFrame::Always,
             notifications_corner: magnetite_engine::NotificationsCorner::TopRight,
             hover_delay: 0,
@@ -653,6 +662,20 @@ impl SlimIcons {
     }
 }
 
+/// How the sidebar's footer shows the spaces (Settings → Appearance). Only
+/// the sidebar page reads it. A value this version does not know reads as
+/// the default, as for `SlimIcons`.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SpaceSwitcher {
+    Dots,
+    Arrows,
+    /// Last: `serde(other)` has to be.
+    #[default]
+    #[serde(other)]
+    Icons,
+}
+
 /// Row height and spacing in the sidebar.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -734,8 +757,8 @@ pub enum NewTabOpens {
     CommandBar,
 }
 
-/// A view behind the sidebar's archive and downloads button. While something
-/// downloads, a click opens Downloads whatever the setting says.
+/// A view behind the sidebar's library button. While something downloads, a
+/// click opens Downloads whatever the setting says.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum LibraryView {
@@ -1195,6 +1218,7 @@ impl Default for Settings {
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,
             block_third_party_cookies: true,
+            limit_direct_connections: false,
             system_dns: false,
             downloads: magnetite_engine::DownloadPrefs::default(),
             page_zoom: 100,

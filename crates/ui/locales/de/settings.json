@@ -146,6 +146,17 @@
         "hint": "Verlässt du einen Tab mit einem laufenden Video, läuft es in einem schwebenden Bild-in-Bild-Fenster weiter. Kehrst du zurück, wandert es wieder in die Seite."
       }
     },
+    "sidebar": {
+      "title": "Seitenleiste",
+      "library": {
+        "label": "Ein Klick auf die Bibliothekstaste öffnet",
+        "hint": "Die Taste unten links in der Seitenleiste zeigt das Symbol dessen, was ein Klick öffnet; beim Darüberfahren zeigt sie Lesezeichen, Verlauf, Downloads und Archiv. Während ein Download läuft, öffnet ein Klick die Downloads. In der schmalen Seitenleiste öffnet ein Klick stattdessen das Menü.",
+        "archive": "das Archiv",
+        "downloads": "die Downloads",
+        "bookmarks": "die Lesezeichen",
+        "history": "den Verlauf"
+      }
+    },
     "downloads": {
       "title": "Downloads",
       "folder": {
@@ -269,7 +280,7 @@
       "hint": "Was Magnetite mit Tabs macht, die du nicht anrührst. Archivierte Tabs lassen sich wieder öffnen, solange das Archiv sie aufbewahrt.",
       "archive_after": {
         "label": "Heute-Tabs archivieren nach",
-        "hint": "Angeheftete Tabs und Favoriten bleiben, wo sie sind."
+        "hint": "Angeheftete Tabs und Favoriten bleiben, wo sie sind. Ein Space kann eine eigene Zeit haben, auf seiner Seite unter „Spaces“."
       },
       "clear_keeps_current": {
         "label": "„Leeren“ behält den aktuellen Tab",
@@ -316,14 +327,6 @@
         "hint_help": "Nach letzter Nutzung: Halte {ctrl} gedrückt und drücke erneut Tab, um weiter zurückzugehen.",
         "recent": "Nach letzter Nutzung",
         "sidebar": "In Reihenfolge der Seitenleiste"
-      },
-      "library": {
-        "label": "Ein Klick auf die Archivtaste öffnet",
-        "hint": "Die Taste unten links in der Seitenleiste; beim Darüberfahren zeigt sie Lesezeichen, Verlauf, Downloads und Archiv. Während ein Download läuft, öffnet ein Klick die Downloads.",
-        "archive": "das Archiv",
-        "downloads": "die Downloads",
-        "bookmarks": "die Lesezeichen",
-        "history": "den Verlauf"
       }
     }
   },
@@ -446,6 +449,11 @@
         "hint": "Teile einer Seite, die von einer anderen Website stammen, etwa Werbung und Teilen-Buttons, bekommen keine Cookies, die sie über Websites hinweg teilen könnten.",
         "hint_help": "So können sie dich nicht von Website zu Website wiedererkennen; ein Cookie, das so ein Teil nur für diese eine Website behält, ist erlaubt. Websites, die dich immer nur weiterleiten, verlieren, was sie gespeichert haben. Eine eingebettete Anmeldung oder Kommentarspalte kann dich um ihre Cookies bitten. Gilt für alle Profile, nicht für Seiten in der Web-Engine des Systems.",
         "refused": "Chromium hat die Änderung nicht übernommen (eine Erweiterung oder Richtlinie bestimmt sie), daher bleibt die Einstellung, wie sie war."
+      },
+      "direct": {
+        "label": "Meine Netzwerkadressen bei Anrufen verbergen",
+        "hint": "Ein Anruf oder eine andere Direktverbindung nimmt den Weg, den der Rest des Browsers standardmäßig nimmt. So erfährt eine Website die Adresse nicht, die dein VPN verbirgt.",
+        "hint_help": "Eine Website bekommt auch keine Adresse aus deinem lokalen Netzwerk. Ein VPN, das nur einen Teil deines Datenverkehrs überträgt, hilft hier nicht: Die Verbindung kann daran vorbeilaufen. Ein Anruf zwischen zwei Geräten im selben Netzwerk läuft dann eventuell über einen Vermittlungsserver, was langsamer sein kann. Gilt für alle Profile und für Verbindungen, die ab jetzt aufgebaut werden, nicht für Seiten in der Web-Engine des Systems."
       }
     },
     "told": {
@@ -611,6 +619,13 @@
     "slim_sidebar": {
       "label": "Schmale Seitenleiste",
       "hint": "Nur die Symbole von Favoriten, Tabs und Ordnern, damit die Seiten mehr Platz haben. Beim Darüberfahren steht ihr Name da, ein Rechtsklick öffnet ihr Menü daneben."
+    },
+    "space_switcher": {
+      "label": "Spaces in der Seitenleiste",
+      "hint": "Wie die Seitenleiste unten deine Spaces zeigt: je ein Symbol, mit Pfeilen, wenn nicht alle hineinpassen; je einen Punkt, wobei ein Klick links oder rechts vom aktuellen zum vorherigen oder nächsten Space geht; oder nur diese beiden Pfeile.",
+      "icons": "Symbole",
+      "dots": "Punkte",
+      "arrows": "Nur Pfeile"
     },
     "extension_bar": {
       "label": "Erweiterungsleiste",
