@@ -131,6 +131,11 @@ export function App() {
   useLayoutEffect(() => {
     if (textScale !== undefined && density !== undefined) applyAppearance({ text_scale: textScale, density, animations: animations ?? true });
   }, [textScale, density, animations]);
+  // The floating sidebar slides away from its window's edge: what shows there is its colour, not a light band of the page's base.
+  const chrome = state?.chrome;
+  useLayoutEffect(() => {
+    if (FLOAT && chrome) document.documentElement.style.setProperty("--bg", chrome);
+  }, [chrome]);
 
   // The slim sidebar (Settings → Appearance): only icons, its menus in a
   // window of their own (`menuWindow.tsx`). It takes its full width while it
