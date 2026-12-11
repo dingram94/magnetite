@@ -493,19 +493,11 @@ function useFloatLifecycle(): { shownAt: number; leaving: boolean } {
       enter();
       timer = window.setTimeout(() => send({ cmd: "float_sidebar", show: false }), 280);
     };
-    // On Linux, shown again within half a second is no new appearance: under Wayland it is hidden and shown to stay above a page just shown.
-    let hiddenAt = 0;
-    const visible = () => {
-      if (document.visibilityState === "hidden") hiddenAt = Date.now();
-      else if (!IS_LINUX || Date.now() - hiddenAt > 500) setShownAt(Date.now());
-    };
     root.addEventListener("mouseleave", leave);
     root.addEventListener("mouseenter", enter);
-    document.addEventListener("visibilitychange", visible);
     return () => {
       root.removeEventListener("mouseleave", leave);
       root.removeEventListener("mouseenter", enter);
-      document.removeEventListener("visibilitychange", visible);
     };
   }, []);
   return { shownAt, leaving };
