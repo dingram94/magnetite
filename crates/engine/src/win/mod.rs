@@ -1,7 +1,7 @@
 //! Windows-only window looks: rounded corners through the Desktop Window
 //! Manager (DWM) for floating windows, and a window region for pages.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -49,7 +49,7 @@ unsafe extern "system" {
         module: *mut c_void,
         thread: u32,
     ) -> *mut c_void;
-    fn UnhookWindowsHookEx(hook: *mut c_void) -> i32;
+    fn IsWindowVisible(hwnd: *mut c_void) -> i32;
     fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
 }
 
@@ -59,46 +59,89 @@ unsafe extern "system" {
 }
 
 const WH_CBT: i32 = 5;
-/// The CBT hook's code for "a window is about to become the active one".
+/// The CBT hook's codes for "a window is about to be destroyed" and "a
+/// window is about to become the active one".
+const HCBT_DESTROYWND: i32 = 4;
 const HCBT_ACTIVATE: i32 = 5;
 
+/// What the CBT hook gets with `HCBT_ACTIVATE` (`CBTACTIVATESTRUCT`).
+#[repr(C)]
+struct CbtActivate {
+    /// Nonzero: a click activates the window.
+    mouse: i32,
+    /// The active window until now.
+    active: *mut c_void,
+}
+
 thread_local! {
-    /// The window `without_activating` keeps from becoming the active one
-    /// while it runs (0: none).
-    static QUIET: Cell<usize> = const { Cell::new(0) };
+    /// The windows `keep_inactive` keeps from becoming the active one.
+    static QUIET: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
+    /// Whether this thread has the hook `refuse_activation`.
+    static HOOKED: Cell<bool> = const { Cell::new(false) };
 }
 
 unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: isize) -> isize {
-    if code == HCBT_ACTIVATE && wparam == QUIET.get() {
-        // Nonzero: the window is not activated.
-        return 1;
+    match code {
+        HCBT_ACTIVATE if QUIET.with_borrow(|q| q.contains(&wparam)) => {
+            // SAFETY: with HCBT_ACTIVATE, `lparam` points to a CBTACTIVATESTRUCT.
+            let info = unsafe { &*(lparam as *const CbtActivate) };
+            // The window with the keyboard hid to go away (a pop-up that
+            // closed): the keyboard comes here rather than nowhere.
+            // SAFETY: only reads the window's style.
+            let left = !info.active.is_null() && unsafe { IsWindowVisible(info.active) } == 0;
+            if info.mouse != 0 {
+                // A click chose it.
+                QUIET.with_borrow_mut(|q| q.retain(|&w| w != wparam));
+            } else if !left {
+                // Nonzero: the window is not activated.
+                return 1;
+            }
+        }
+        // A new window may get its handle.
+        HCBT_DESTROYWND => QUIET.with_borrow_mut(|q| q.retain(|&w| w != wparam)),
+        _ => {}
     }
     // SAFETY: passes the call on, as every hook procedure must.
     unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) }
 }
 
-/// Run `show`, which shows and raises the window `handle`, without making
-/// it the active window: the keyboard stays where it is. Views activates
-/// every window it shows normally, and CEF has no inactive show, so a hook
-/// on this thread refuses that activation while `show` runs. A click into
-/// the window activates it as usual.
-pub fn without_activating(handle: cef::sys::cef_window_handle_t, show: impl FnOnce()) {
-    // SAFETY: a hook for this thread only, removed again below.
-    let hook = unsafe {
-        SetWindowsHookExW(
-            WH_CBT,
-            refuse_activation,
-            std::ptr::null_mut(),
-            GetCurrentThreadId(),
-        )
-    };
-    QUIET.set(handle.0 as usize);
-    show();
-    QUIET.set(0);
-    if !hook.is_null() {
-        // SAFETY: the hook set above.
-        unsafe { UnhookWindowsHookEx(hook) };
+/// Keep the window `handle`, new or about to be shown, from becoming the
+/// active window: the keyboard stays where it is. Views activates every
+/// window it shows normally, CEF has no inactive show, and a new window is
+/// activated again later, even while hidden. So a hook on this thread
+/// refuses that until a click activates the window, or `let_activate` lets
+/// it. Nothing changes for a window already shown.
+pub fn keep_inactive(handle: cef::sys::cef_window_handle_t) {
+    let hwnd = handle.0.cast::<c_void>();
+    // SAFETY: only reads the window's style.
+    if hwnd.is_null() || unsafe { IsWindowVisible(hwnd) } != 0 {
+        return;
     }
+    if !HOOKED.get() {
+        // SAFETY: a hook for this thread only, kept while it runs.
+        let hook = unsafe {
+            SetWindowsHookExW(
+                WH_CBT,
+                refuse_activation,
+                std::ptr::null_mut(),
+                GetCurrentThreadId(),
+            )
+        };
+        HOOKED.set(!hook.is_null());
+    }
+    let hwnd = hwnd as usize;
+    QUIET.with_borrow_mut(|q| {
+        if !q.contains(&hwnd) {
+            q.push(hwnd);
+        }
+    });
+}
+
+/// Let the window `handle` become the active one again (`keep_inactive`):
+/// before it is activated on purpose.
+pub fn let_activate(handle: cef::sys::cef_window_handle_t) {
+    let hwnd = handle.0 as usize;
+    QUIET.with_borrow_mut(|q| q.retain(|&w| w != hwnd));
 }
 
 const WM_NCLBUTTONDOWN: u32 = 0x00A1;

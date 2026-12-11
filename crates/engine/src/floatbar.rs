@@ -359,6 +359,8 @@ impl Engine {
             Some((f.window.clone()?, f.view.clone()))
         });
         if let Some((window, view)) = handles {
+            #[cfg(target_os = "windows")]
+            crate::win::let_activate(window.window_handle());
             window.activate();
             view.request_focus();
         }
@@ -537,11 +539,8 @@ pub(crate) fn show_quietly(window: &Window) {
         });
     }
     #[cfg(target_os = "windows")]
-    crate::win::without_activating(window.window_handle(), || {
-        window.show();
-        window.bring_to_top();
-    });
-    #[cfg(target_os = "linux")]
+    crate::win::keep_inactive(window.window_handle());
+    #[cfg(not(target_os = "macos"))]
     {
         window.show();
         window.bring_to_top();
@@ -576,7 +575,10 @@ wrap_window_delegate! {
             #[cfg(target_os = "macos")]
             crate::mac::round_window_corners(window.window_handle(), 10.0, true);
             #[cfg(target_os = "windows")]
-            crate::win::round_window_corners(window.window_handle(), true);
+            {
+                crate::win::round_window_corners(window.window_handle(), true);
+                crate::win::keep_inactive(window.window_handle());
+            }
             #[cfg(target_os = "linux")]
             crate::cef_app::set_corner_radius(window, 10);
             #[cfg(target_os = "macos")]

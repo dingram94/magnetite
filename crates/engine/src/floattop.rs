@@ -451,7 +451,10 @@ wrap_window_delegate! {
             #[cfg(target_os = "macos")]
             crate::mac::round_window_corners(window.window_handle(), 10.0, true);
             #[cfg(target_os = "windows")]
-            crate::win::round_window_corners(window.window_handle(), true);
+            {
+                crate::win::round_window_corners(window.window_handle(), true);
+                crate::win::keep_inactive(window.window_handle());
+            }
             #[cfg(target_os = "linux")]
             crate::cef_app::set_corner_radius(window, 10);
             #[cfg(target_os = "macos")]
