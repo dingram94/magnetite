@@ -49,7 +49,7 @@ unsafe extern "system" {
         module: *mut c_void,
         thread: u32,
     ) -> *mut c_void;
-    fn IsWindowVisible(hwnd: *mut c_void) -> i32;
+    fn GetActiveWindow() -> *mut c_void;
     fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
 }
 
@@ -65,13 +65,13 @@ const HCBT_CREATEWND: i32 = 3;
 const HCBT_DESTROYWND: i32 = 4;
 const HCBT_ACTIVATE: i32 = 5;
 
-/// What the CBT hook gets with `HCBT_ACTIVATE` (`CBTACTIVATESTRUCT`).
+/// The start of what the CBT hook gets with `HCBT_ACTIVATE`
+/// (`CBTACTIVATESTRUCT`). Its `hWndActive`, which follows, names the window
+/// being activated, not the one that had the keyboard.
 #[repr(C)]
 struct CbtActivate {
     /// Nonzero: a click activates the window.
     mouse: i32,
-    /// The active window until now.
-    active: *mut c_void,
 }
 
 thread_local! {
@@ -89,17 +89,12 @@ unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: is
         HCBT_ACTIVATE if QUIET.with_borrow(|q| q.contains(&wparam)) => {
             // SAFETY: with HCBT_ACTIVATE, `lparam` points to a CBTACTIVATESTRUCT.
             let info = unsafe { &*(lparam as *const CbtActivate) };
-            // The window with the keyboard hid to go away (a pop-up that
-            // closed): the keyboard comes here rather than nowhere.
-            // SAFETY: only reads the window's style.
-            let left = !info.active.is_null() && unsafe { IsWindowVisible(info.active) } == 0;
-            if info.mouse != 0 {
-                // A click chose it.
-                QUIET.with_borrow_mut(|q| q.retain(|&w| w != wparam));
-            } else if !left {
+            if info.mouse == 0 {
                 // Nonzero: the window is not activated.
                 return 1;
             }
+            // A click chose it.
+            QUIET.with_borrow_mut(|q| q.retain(|&w| w != wparam));
         }
         HCBT_CREATEWND if CREATING.get() => quiet(wparam),
         // A new window may get its handle.
@@ -141,11 +136,12 @@ fn quiet(hwnd: usize) {
 /// shows normally, and CEF has no inactive show; a new window is also
 /// activated while it is made (`create_inactive`). So a hook on this thread
 /// refuses activations until a click activates the window, or
-/// `let_activate` lets it. Nothing changes for a window already shown.
+/// `let_activate` lets it. Nothing changes for the window that has the
+/// keyboard.
 pub fn keep_inactive(handle: cef::sys::cef_window_handle_t) {
     let hwnd = handle.0.cast::<c_void>();
-    // SAFETY: only reads the window's style.
-    if hwnd.is_null() || unsafe { IsWindowVisible(hwnd) } != 0 {
+    // SAFETY: a plain read for this thread, which owns the window.
+    if hwnd.is_null() || unsafe { GetActiveWindow() } == hwnd {
         return;
     }
     hook_this_thread();
