@@ -2610,12 +2610,13 @@ impl MagnetiteApp {
                             "name": magnetite_engine::Engine::system_engine_name().0,
                             "about": magnetite_engine::Engine::system_engine_name().1,
                         },
-                        "shortcuts": magnetite_engine::Action::ALL.iter().map(|action| json!({
+                        "shortcuts": (magnetite_engine::Action::ALL.iter()).filter(|a| a.on_this_system()).map(|action| json!({
                             "action": action,
                             "keys": s.settings.shortcuts.combo_of(*action).map(|c| c.to_string()),
                             "default": action.default_combo().map(|c| c.to_string()),
                             "first": s.settings.shortcut_priority.first(*action),
                             "default_first": action.default_first(),
+                            "system_wide": action.system_wide(),
                         })).collect::<Vec<_>>(),
                     })
                 }));
@@ -2750,6 +2751,7 @@ impl MagnetiteApp {
                 engine.set_extension_new_tabs(settings.new_tab_opens == NewTabOpens::Extension);
                 magnetite_engine::set_global_privacy_control(settings.global_privacy_control);
                 magnetite_engine::set_strip_tracking_parameters(settings.strip_trackers_on_open);
+                engine.set_ask_before_quitting(settings.ask_before_quitting);
                 engine.set_direct_connections_limited(settings.limit_direct_connections);
                 // Refused (an extension or a policy decides it), the setting
                 // stays as it was, as for the DNS switch below.
@@ -2782,7 +2784,7 @@ impl MagnetiteApp {
                 }
                 self.settle_private_engines();
                 engine.set_system_engine_sites(self.system_engine_sites());
-                engine.set_quick_search_key(settings.quick_search);
+                engine.hide_new_window_item(settings.single_window);
                 self.dev_settings_changed(engine);
                 // Open pages get changed CSS at once.
                 if code_changed {

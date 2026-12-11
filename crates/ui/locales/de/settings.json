@@ -128,10 +128,10 @@
   "general": {
     "windows": {
       "title": "Fenster",
-      "several": {
-        "label": "Mehrere Fenster",
-        "hint": "„Neues Fenster“ öffnet ein weiteres Fenster mit derselben Seitenleiste. Neu und unter macOS und Windows noch nicht getestet.",
-        "hint_help": "Wählst du einen Tab in einem Fenster aus, wechselt er dorthin. Nach einem Neustart öffnen sich die Fenster wieder."
+      "single": {
+        "label": "Ein-Fenster-Modus",
+        "hint": "Alles bleibt in einem Fenster. Die Tastenkombination für „Neues Fenster“ öffnet stattdessen einen neuen Tab.",
+        "hint_help": "Ohne ihn öffnet „Neues Fenster“ ein weiteres Fenster mit derselben Seitenleiste: Wählst du einen Tab in einem Fenster aus, wechselt er dorthin, und nach einem Neustart öffnen sich die Fenster wieder. Fenster, die schon offen sind, bleiben, bis du sie schließt."
       },
       "private_window": {
         "label": "Privater Space im eigenen Fenster",
@@ -144,6 +144,10 @@
       "auto_pip": {
         "label": "Laufende Videos als Bild-in-Bild",
         "hint": "Verlässt du einen Tab mit einem laufenden Video, läuft es in einem schwebenden Bild-in-Bild-Fenster weiter. Kehrst du zurück, wandert es wieder in die Seite."
+      },
+      "ask_before_quitting": {
+        "label": "Vor dem Beenden nachfragen",
+        "hint": "Das erste ⌘Q zeigt nur „Zum Beenden erneut ⌘Q drücken“; erst ein zweites beendet Magnetite. Ist die Option aus, beendet ⌘Q sofort."
       }
     },
     "sidebar": {
@@ -184,13 +188,6 @@
         "not_codes_other": "Nicht gespeichert: {codes} sind keine Sprachcodes.",
         "over_max": "Nicht gespeichert: Es sind höchstens {max} Sprachen möglich.",
         "refused": "Nicht gespeichert: Das hat nicht geklappt. Verlasse das Feld noch einmal, dann versucht Magnetite es erneut."
-      }
-    },
-    "command_bar": {
-      "title": "Befehlsleiste",
-      "quick_search": {
-        "label": "Schnellsuche von überall ({keys})",
-        "hint": "Öffnet die Befehlsleiste über jeder App. Was du dort auswählst, öffnet sich in einem Mini-Fenster. Magnetite empfängt nur diese Tastenkombination, keine anderen Eingaben."
       }
     },
     "first_start": {
@@ -355,12 +352,12 @@
     },
     "custom": {
       "label": "Eigene Suchadresse",
-      "hint": "%s steht für den Suchbegriff. Die Adresse gilt, sobald sie mit https:// beginnt und %s enthält.",
-      "invalid": "Nicht gespeichert: Die Adresse muss mit https:// beginnen und %s enthalten."
+      "hint": "<code>%s</code> steht für den Suchbegriff. Die Adresse gilt, sobald sie mit <code>https://</code> beginnt und <code>%s</code> enthält.",
+      "invalid": "Nicht gespeichert: Die Adresse muss mit <code>https://</code> beginnen und <code>%s</code> enthalten."
     },
     "sites": {
       "label": "Website-Suche",
-      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht %s für den Suchbegriff.",
+      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht <code>%s</code> für den Suchbegriff.",
       "keyword_placeholder": "Kürzel",
       "keyword": "Kürzel",
       "name": "Name",
@@ -720,6 +717,7 @@
       "find_next": "Nächster Treffer",
       "find_previous": "Vorheriger Treffer",
       "print": "Seite drucken",
+      "quick_search": "Schnellsuche (Neues Mini-Fenster)",
       "bookmarks": "Lesezeichen",
       "history": "Verlauf",
       "downloads": "Downloads",
@@ -745,12 +743,15 @@
     },
     "reset": {
       "title": "Zurücksetzen auf {keys}, {first}",
+      "title_keys": "Zurücksetzen auf {keys}",
       "no_keys": "keine Tasten",
       "page_first": "Seite zuerst"
     },
     "go_to_space": "Zu {space} wechseln",
     "the_space": "dem Space",
     "recording": "Neue Tasten drücken · Esc bricht ab",
+    "system_wide": "In jeder App",
+    "system_wide_hint": "Das System gibt diese Tasten in jeder App an Magnetite weiter, auch in Magnetites eigenen Fenstern. Magnetite empfängt nur diese Tastenkombination, keine anderen Eingaben. Die Tasten gelten nur auf diesem Gerät und werden nicht synchronisiert.",
     "unused": "{keys}, hier nicht genutzt",
     "unused_hint": "Diese Tasten sind auf diesem Gerät fest vergeben oder werden schon anderweitig genutzt",
     "no_keys": "Keine Tasten",
@@ -776,7 +777,7 @@
     "reset_all": {
       "label": "Alle Kurzbefehle zurücksetzen",
       "hint": "Geänderte Kurzbefehle werden mit deinen anderen Geräten synchronisiert, die Tasten eines Space zusammen mit dem Space.",
-      "hint_help": "Neu laden, Zurück, Vorwärts, Zoom, die Ziffern zur Auswahl eines Tabs oder Space und die Schnellsuche von überall behalten ihre Tasten.",
+      "hint_help": "Neu laden, Zurück, Vorwärts, Zoom und die Ziffern zur Auswahl eines Tabs oder Space behalten ihre Tasten.",
       "title": "Alle Kurzbefehle erhalten wieder ihre Standardtasten und ihren ursprünglichen Vorrang – auf allen Websites. Spaces haben danach keine eigenen Tasten mehr",
       "button": "Alle zurücksetzen"
     }

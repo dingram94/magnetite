@@ -331,7 +331,7 @@ export const extensionIcon = (id: string) => `/ext-icons/${id}`;
 
 export type Axis = "row" | "column";
 export type Side = "left" | "right" | "top" | "bottom";
-/** What the centred command palette opens for; every command-bar prompt uses it. `quick`: the quick search from anywhere (⌥⌘N), whose pick opens in a mini window. `spaces`: the list of all spaces, to go to one (`SpacePicker`). */
+/** What the centred command palette opens for; every command-bar prompt uses it. `quick`: the quick search from anywhere (its keys work in every app), whose pick opens in a mini window. `spaces`: the list of all spaces, to go to one (`SpacePicker`). */
 export const PALETTE_MODES = ["new", "split", "navigate", "new_space", "new_profile", "quick", "spaces", "isolated"] as const;
 export type PaletteMode = (typeof PALETTE_MODES)[number];
 export type SplitNode =
@@ -381,14 +381,13 @@ export interface Settings {
   link_rules: LinkRule[];
   /** The user's own CSS and JavaScript per site (Settings → User scripts and styles). */
   site_code: SiteCode[];
-  /** The system-wide quick search key (⌥⌘N) is on; this device's own choice. */
-  quick_search: boolean;
   chrome_toolbar: boolean;
   /** Unpacked extensions stay on while Developer mode is off; this device's own, applies at the next start. */
   keep_unpacked_extensions: boolean;
   appearance: Appearance;
   auto_pip: boolean;
-  several_windows: boolean;
+  /** One window only: no New Window in the menu bar, its key opens a new tab; this device's own choice. */
+  single_window: boolean;
   /** With several windows, the private space opens in a window of its own; this device's own choice. */
   private_window: boolean;
   strip_trackers: boolean;
@@ -403,6 +402,8 @@ export interface Settings {
   pinned_extensions: string[];
   /** Look for a new release at start and every five hours. */
   check_updates: boolean;
+  /** ⌘Q quits on the second press only (macOS); off, the first quits. This device's own choice. */
+  ask_before_quitting: boolean;
   /** What a click on the sidebar's library button opens, and the icon it shows (Settings → General). */
   library_opens: LibraryView;
   /** What New Tab opens: the command bar, or the page of the extension that replaces the new tab page in the space's profile (the command bar where there is none). */

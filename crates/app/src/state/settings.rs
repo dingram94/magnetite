@@ -81,9 +81,11 @@ pub struct Settings {
     /// shortcut first, whatever the shortcut's own choice (the site panel,
     /// Settings → Shortcuts). Synced.
     pub shortcut_sites: Vec<String>,
-    /// The system-wide quick search key (⌥⌘N) is registered. This
-    /// device's own choice, never synced.
-    pub quick_search: bool,
+    /// The switch of the system-wide quick search key, as versions from
+    /// before its keys were a shortcut saved it (this device's own): off
+    /// reads as no keys (`with_current_defaults`). Never written.
+    #[serde(skip_serializing)]
+    pub quick_search: Option<bool>,
     /// Show Chrome's toolbar row in pages (extension buttons).
     pub chrome_toolbar: bool,
     /// Unpacked extensions stay on while Chromium's Developer mode is off
@@ -97,9 +99,15 @@ pub struct Settings {
     pub appearance: Appearance,
     /// Pop a playing video out (picture-in-picture) when leaving its tab.
     pub auto_pip: bool,
-    /// Several windows on one sidebar (New Window, ⌘N; `state/windows.rs`).
-    /// Off unless turned on: it is new, and untested on macOS and Windows.
-    pub several_windows: bool,
+    /// One window only: New Window is not in the menu bar, its key opens a
+    /// new tab, and the other windows of the last run do not open again.
+    /// Off: several windows on one sidebar (`state/windows.rs`). This
+    /// device's own choice, never synced.
+    pub single_window: bool,
+    /// The same the other way round, as versions before `single_window`
+    /// saved it: read once (`with_current_defaults`), never written.
+    #[serde(skip_serializing)]
+    pub(crate) several_windows: Option<bool>,
     /// With several windows, the private space opens in a window of its
     /// own rather than in the sidebar of the window it is opened from
     /// (`state/private.rs`). This device's own choice, never synced.
@@ -137,6 +145,10 @@ pub struct Settings {
     pub chromium_pins_seen: HashMap<String, Vec<String>>,
     /// Look for a new release at start and every five hours (`update.rs`).
     pub check_updates: bool,
+    /// `Cmd+Q` quits on the second press only, the first showing a hint
+    /// (macOS, `closing-and-quitting.md`); off, the first press quits. On
+    /// unless turned off. This device's own choice, never synced.
+    pub ask_before_quitting: bool,
     /// What a click on the sidebar's library button opens; the button shows
     /// that view's icon.
     pub library_opens: LibraryView,
@@ -1109,10 +1121,19 @@ impl Settings {
     /// that changed since they were saved: pages unloaded after 30 minutes
     /// off screen, which read as slow tabs. That time may have been chosen
     /// rather than kept; the two cannot be told apart, and Settings sets it
-    /// back.
+    /// back. Not so for windows: saved as `several_windows`, one window
+    /// (the default then) stays one window, so ⌘N does not change under
+    /// the user's hands. A quick search switched off has no keys.
     pub fn with_current_defaults(mut self) -> Self {
         if self.defaults < 1 && self.unload_minutes == FIRST_UNLOAD_MINUTES {
             self.unload_minutes = Self::default().unload_minutes;
+        }
+        if let Some(several) = self.several_windows.take() {
+            self.single_window = !several;
+        }
+        if self.quick_search.take() == Some(false) {
+            // No keys are never refused.
+            let _ = (self.shortcuts).set(magnetite_engine::Action::QuickSearch, None);
         }
         self.defaults = DEFAULTS;
         self
@@ -1192,12 +1213,13 @@ impl Default for Settings {
             shortcuts: magnetite_engine::Overrides::default(),
             shortcut_priority: magnetite_engine::Priorities::default(),
             shortcut_sites: Vec::new(),
-            quick_search: true,
+            quick_search: None,
             chrome_toolbar: false,
             keep_unpacked_extensions: false,
             appearance: Appearance::default(),
             auto_pip: true,
-            several_windows: false,
+            single_window: false,
+            several_windows: None,
             private_window: false,
             strip_trackers: true,
             strip_trackers_on_open: true,
@@ -1210,6 +1232,7 @@ impl Default for Settings {
             profile_pins: HashMap::new(),
             chromium_pins_seen: HashMap::new(),
             check_updates: true,
+            ask_before_quitting: true,
             library_opens: LibraryView::Archive,
             new_tab_opens: NewTabOpens::CommandBar,
             new_tabs_at: TodayEnd::Top,
@@ -1561,6 +1584,56 @@ mod tests {
     }
 
     #[test]
+    fn windows_saved_the_old_way_stay_as_they_were() {
+        let saved = |json: serde_json::Value| -> Settings {
+            serde_json::from_value::<Settings>(json)
+                .unwrap()
+                .with_current_defaults()
+        };
+        assert!(saved(serde_json::json!({ "several_windows": false })).single_window);
+        assert!(!saved(serde_json::json!({ "several_windows": true })).single_window);
+        // A new installation has several windows; the old name is not
+        // written again, so a later start reads the new one.
+        let fresh = saved(serde_json::json!({}));
+        assert!(!fresh.single_window);
+        let kept = serde_json::to_value(saved(serde_json::json!({ "several_windows": false })));
+        let kept = kept.unwrap();
+        assert_eq!(kept["single_window"], true);
+        assert!(kept.get("several_windows").is_none());
+    }
+
+    #[test]
+    fn a_quick_search_switched_off_before_it_had_keys_has_none() {
+        use magnetite_engine::Action::QuickSearch;
+        let saved = |json: serde_json::Value| -> Settings {
+            serde_json::from_value::<Settings>(json)
+                .unwrap()
+                .with_current_defaults()
+        };
+        let off = saved(serde_json::json!({ "quick_search": false }));
+        assert_eq!(off.shortcuts.combo_of(QuickSearch), None);
+        // Written as a shortcut without keys; the switch is gone.
+        let written = serde_json::to_value(&off).unwrap();
+        assert_eq!(
+            written["shortcuts"],
+            serde_json::json!({ "quick_search": null })
+        );
+        assert!(written.get("quick_search").is_none());
+        // On, it has the default keys like a new installation.
+        for on in [
+            serde_json::json!({ "quick_search": true }),
+            serde_json::json!({}),
+        ] {
+            let on = saved(on);
+            assert!(on.shortcuts.is_empty());
+            assert_eq!(
+                on.shortcuts.combo_of(QuickSearch),
+                QuickSearch.default_combo()
+            );
+        }
+    }
+
+    #[test]
     fn settings_from_the_page_or_another_device_are_checked() {
         let bad = Settings {
             auto_archive_hours: 0,
@@ -1584,15 +1657,19 @@ mod tests {
             };
             assert_eq!(s.sanitised().external_links, known);
         }
-        // Saved before the quick search existed: it starts on.
-        let older: Settings = serde_json::from_str(r#"{"external_links":"peek"}"#).unwrap();
-        assert!(older.quick_search);
         let fine = Settings {
             search_template: "https://kagi.com/search?q=%s".into(),
             ..Settings::default()
         }
         .sanitised();
         assert_eq!(fine.search_template, "https://kagi.com/search?q=%s");
+    }
+
+    /// Saved before the setting existed, `Cmd+Q` still asks for a second press.
+    #[test]
+    fn settings_from_before_ask_before_quitting_still_ask() {
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(older.ask_before_quitting);
     }
 
     #[test]
