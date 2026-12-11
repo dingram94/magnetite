@@ -78,6 +78,16 @@ export function App() {
 
   useEffect(() => subscribe(setState), []);
   const { shownAt, leaving } = useFloatLifecycle();
+  // A library view in the floating sidebar keeps its search when the sidebar comes back: its slide-in starts over
+  // instead of the view being made anew, as the sidebar's own root is (`key`).
+  const libraryRoot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = libraryRoot.current;
+    if (!root) return;
+    root.style.animation = "none";
+    void root.offsetWidth;
+    root.style.animation = "";
+  }, [shownAt]);
   useEffect(() => onOpenArchive(() => setPanel("archive")), []);
   useEffect(() => onOpenDownloads(() => setPanel("downloads")), []);
   useEffect(() => onOpenBookmarks(() => setPanel("bookmarks")), []);
@@ -259,7 +269,7 @@ export function App() {
   // A library view leaves its top band empty: the window buttons lie over it, where the sidebar's own band has them.
   // Floating, it slides like the sidebar it stands in for.
   const library = (view: ReactNode) => (
-    <div className="relative h-full" style={spaceVars} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side} key={FLOAT ? shownAt : undefined}>
+    <div className="relative h-full" style={spaceVars} ref={libraryRoot} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side}>
       {view}
       {windowButtons && <div className="absolute left-2 top-[15px]">{windowButtons}</div>}
       {edgeBox}
@@ -488,7 +498,7 @@ export function WindowButtons({ hide = () => send({ cmd: "float_sidebar", show: 
  */
 function useFloatLifecycle(): { shownAt: number; leaving: boolean } {
   const [shownAt, setShownAt] = useState(0);
-  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()));
+  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()), () => void send({ cmd: "float_sidebar", show: true }));
   useEffect(() => {
     if (!FLOAT) return;
     let timer: number | undefined;

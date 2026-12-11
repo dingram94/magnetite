@@ -573,13 +573,14 @@ impl Engine {
             self.docked_sidebar_browser()
         };
         // The top bar holds the address row while it is on: the floating
-        // one while the bar hides itself.
+        // one while the bar hides itself, also while it is hidden (a key
+        // that opens one of its pop-ups slides it out).
         let top_bar = if self.top_bar_docked() {
             self.top_bar_browser()
+        } else if self.top_bar_hides() {
+            self.float_top_bar_browser()
         } else {
-            (self.float_top_bar_shown())
-                .then(|| self.float_top_bar_browser())
-                .flatten()
+            None
         };
         let dev_bar = self.dev_bar_browser();
         for frame in [browser, top_bar, dev_bar]

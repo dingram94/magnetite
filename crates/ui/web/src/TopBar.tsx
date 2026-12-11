@@ -38,7 +38,7 @@ const leftFloat = () => send({ cmd: "float_top_bar", show: false, left: true });
  */
 function useFloatLifecycle(): { shownAt: number; leaving: boolean } {
   const [shownAt, setShownAt] = useState(0);
-  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()));
+  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()), () => void send({ cmd: "float_top_bar", show: true }));
   useEffect(() => {
     if (!FLOAT) return;
     let timer: number | undefined;
@@ -143,8 +143,9 @@ export function TopBar() {
       onPointerDown={dragWindow}
       style={{ ["--space" as string]: accentCss(space?.accent), ["--bg" as string]: state.chrome, ...windowBackground("topbar", state.chrome, state.active_space, lookOf(state.settings.appearance, state.active_space), dockedSide(state.settings.appearance), space?.accent) }}
       onDoubleClick={(e) => e.target === e.currentTarget && send({ cmd: "window_maximize" })}
-      // Chromium does not tell which part of the window a press went to (`page_keyboard.rs`).
-      onPointerDownCapture={() => IS_LINUX && send({ cmd: "bar_pressed" })}
+      // Chromium does not tell which part of the window a press went to (`page_keyboard.rs`). The floating bar is a
+      // window of its own, as the floating sidebar, which says nothing either.
+      onPointerDownCapture={() => IS_LINUX && !FLOAT && send({ cmd: "bar_pressed" })}
     >
       {/* The floating bar's window has no buttons of the system's: it draws them, as the floating sidebar does. */}
       <div className={`flex shrink-0 items-center gap-0.5 ${IS_MAC && !FLOAT ? "pl-[86px]" : "pl-2"}`}>

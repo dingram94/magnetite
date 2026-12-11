@@ -8,13 +8,16 @@ import { IS_LINUX } from "./bridge";
  * the slide is over). `again` runs each time the panel appears, so its
  * slide-in plays: when its window shows, and when it is shown again before
  * the slide ended (the window never hid, and the page saw no new
- * appearance).
+ * appearance). `back` runs when the pointer comes back while it slides out:
+ * it asks for the panel again, which the engine keeps then (`hide_sliding`).
  */
-export function useFloatLeaving(float: boolean, again: () => void): boolean {
+export function useFloatLeaving(float: boolean, again: () => void, back: () => void): boolean {
   const [leaving, setLeaving] = useState(false);
   const was = useRef(false);
   const onAgain = useRef(again);
   onAgain.current = again;
+  const onBack = useRef(back);
+  onBack.current = back;
   useEffect(() => {
     if (!float) return;
     window.__magnetite.floatLeaving = (on) => {
@@ -30,9 +33,12 @@ export function useFloatLeaving(float: boolean, again: () => void): boolean {
       else if (!was.current && (!IS_LINUX || Date.now() - hiddenAt > 500)) onAgain.current();
     };
     document.addEventListener("visibilitychange", visible);
+    const enter = () => was.current && onBack.current();
+    document.documentElement.addEventListener("mouseenter", enter);
     return () => {
       delete window.__magnetite.floatLeaving;
       document.removeEventListener("visibilitychange", visible);
+      document.documentElement.removeEventListener("mouseenter", enter);
     };
   }, [float]);
   return leaving;

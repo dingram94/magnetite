@@ -154,10 +154,12 @@ impl Engine {
         let Some(bounds) = self.float_top_bounds() else {
             return;
         };
-        let existing = (self.lock().win.float_top.as_ref()).map(|f| (f.window.clone(), f.shown));
+        let existing = (self.lock().win.float_top.as_ref()).map(|f| f.window.clone());
         match existing {
-            Some((Some(window), true)) => window.set_bounds(Some(&bounds)),
-            Some(_) => {}
+            // Hidden too: a key opens a pop-up where its hidden page has
+            // the address.
+            Some(Some(window)) => window.set_bounds(Some(&bounds)),
+            Some(None) => {}
             None => self.create_float_top_bar(bounds),
         }
     }
@@ -188,9 +190,9 @@ impl Engine {
                     crate::panel_stack::keep_above(&window, self.top_page().as_ref(), false);
                     self.float_leaving(HoverEdge::Top, false);
                 } else {
-                    // A click gave it the keyboard: back to the page, as
-                    // the floating sidebar gives it. Windows would leave it
-                    // with the hidden window.
+                    // A click gave it the keyboard: back to the page (a
+                    // peek in front of it first), as the floating sidebar
+                    // gives it. Windows would leave it with the hidden window.
                     let had_keys = window.is_active() != 0;
                     // At once when the bar gets its row back, and before a
                     // page's full screen.
@@ -199,7 +201,7 @@ impl Engine {
                         #[cfg(target_os = "linux")]
                         self.keyboard_to_page(None);
                         #[cfg(not(target_os = "linux"))]
-                        if let Some(page) = self.top_page_id() {
+                        if let Some(page) = self.peek_content().or_else(|| self.top_page_id()) {
                             self.focus_content(page);
                         }
                     }
@@ -248,7 +250,9 @@ impl Engine {
 
     /// The pointer left the current window's top hover zone, which is the
     /// bar's whole place while the bar is out (`top_edge_height`): the bar
-    /// hides unless the pointer is back a moment later.
+    /// hides unless the pointer is back a moment later. Also when another
+    /// window became the current one meanwhile: the zones look at that
+    /// window's, and this bar would hear of no leaving again.
     pub(crate) fn pointer_left_top_bar(&self) {
         if !self.float_top_bar_shown() || !Self::zones_look() {
             return;
@@ -257,8 +261,10 @@ impl Engine {
         Engine::post_delayed(
             Box::new(move || {
                 let engine = Engine::global();
+                // Before `in_window`, which makes `win` the current one.
+                let away = engine.current_window() != win;
                 engine.in_window(win, || {
-                    if !engine.pointer_in_zone(win, HoverEdge::Top) {
+                    if away || !engine.pointer_in_zone(win, HoverEdge::Top) {
                         engine.leave_float_top_bar();
                     }
                 });
@@ -283,12 +289,24 @@ impl Engine {
     }
 
     /// A finger brought the floating top bar out (the hover zone's page
-    /// under Wayland): it goes again when a page takes the keyboard back
-    /// (`page_took_keyboard`), as the floating sidebar does.
+    /// under Wayland). It takes the keyboard, and goes again when a page
+    /// takes it back (`page_took_keyboard`), as the floating sidebar does:
+    /// left with the page, the keyboard would send it away at once.
     pub fn touch_float_top_bar(&self) {
         self.show_float_top_bar(true);
-        if let Some(f) = self.lock().win.float_top.as_mut() {
-            f.touched = f.shown;
+        let handles = (self.lock().win.float_top.as_mut().filter(|f| f.shown)).and_then(|f| {
+            f.touched = true;
+            #[cfg(target_os = "linux")]
+            {
+                f.quiet_until = None;
+            }
+            Some((f.window.clone()?, f.view.clone()))
+        });
+        if let Some((window, view)) = handles {
+            #[cfg(target_os = "windows")]
+            crate::win::let_activate(window.window_handle());
+            window.activate();
+            view.request_focus();
         }
     }
 
@@ -329,8 +347,10 @@ impl Engine {
     }
 
     /// The overlay closed: a floating top bar that stayed for its pop-up
-    /// hides, unless the pointer is over it. Where the zones do not look
-    /// where the pointer is (Wayland), its page knows and says so
+    /// hides, unless the pointer is over it a moment later, as when the
+    /// pointer left it (X11 names none of our windows active until the
+    /// window manager gave the pop-up's keyboard back). Where the zones do
+    /// not look where the pointer is (Wayland), its page knows and says so
     /// (`TopBar.tsx`).
     pub(crate) fn bar_popup_closed(&self) {
         for win in self.windows() {
@@ -340,15 +360,13 @@ impl Engine {
                 if !had {
                     return;
                 }
-                if !Self::zones_look() {
-                    if let Some(frame) = self.float_top_bar_browser().and_then(|b| b.main_frame()) {
-                        self.eval_in_ui(
-                            &frame,
-                            "window.__magnetite && window.__magnetite.barPopupClosed && window.__magnetite.barPopupClosed()",
-                        );
-                    }
-                } else if !self.pointer_in_zone(win, HoverEdge::Top) {
-                    self.leave_float_top_bar();
+                if Self::zones_look() {
+                    self.pointer_left_top_bar();
+                } else if let Some(frame) = self.float_top_bar_browser().and_then(|b| b.main_frame()) {
+                    self.eval_in_ui(
+                        &frame,
+                        "window.__magnetite && window.__magnetite.barPopupClosed && window.__magnetite.barPopupClosed()",
+                    );
                 }
             });
         }
