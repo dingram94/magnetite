@@ -59,8 +59,9 @@ unsafe extern "system" {
 }
 
 const WH_CBT: i32 = 5;
-/// The CBT hook's codes for "a window is about to be destroyed" and "a
-/// window is about to become the active one".
+/// The CBT hook's codes for "a window is being made", "… is about to be
+/// destroyed" and "… is about to become the active one".
+const HCBT_CREATEWND: i32 = 3;
 const HCBT_DESTROYWND: i32 = 4;
 const HCBT_ACTIVATE: i32 = 5;
 
@@ -78,6 +79,9 @@ thread_local! {
     static QUIET: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
     /// Whether this thread has the hook `refuse_activation`.
     static HOOKED: Cell<bool> = const { Cell::new(false) };
+    /// Whether windows made now are kept inactive from the start
+    /// (`create_inactive`).
+    static CREATING: Cell<bool> = const { Cell::new(false) };
 }
 
 unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: isize) -> isize {
@@ -97,6 +101,7 @@ unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: is
                 return 1;
             }
         }
+        HCBT_CREATEWND if CREATING.get() => quiet(wparam),
         // A new window may get its handle.
         HCBT_DESTROYWND => QUIET.with_borrow_mut(|q| q.retain(|&w| w != wparam)),
         _ => {}
@@ -105,36 +110,57 @@ unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: is
     unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) }
 }
 
-/// Keep the window `handle`, new or about to be shown, from becoming the
-/// active window: the keyboard stays where it is. Views activates every
-/// window it shows normally, CEF has no inactive show, and a new window is
-/// activated again later, even while hidden. So a hook on this thread
-/// refuses that until a click activates the window, or `let_activate` lets
-/// it. Nothing changes for a window already shown.
+/// Set `refuse_activation` for this thread, once: it stays while the
+/// thread runs.
+fn hook_this_thread() {
+    if HOOKED.get() {
+        return;
+    }
+    // SAFETY: a hook for this thread only.
+    let hook = unsafe {
+        SetWindowsHookExW(
+            WH_CBT,
+            refuse_activation,
+            std::ptr::null_mut(),
+            GetCurrentThreadId(),
+        )
+    };
+    HOOKED.set(!hook.is_null());
+}
+
+fn quiet(hwnd: usize) {
+    QUIET.with_borrow_mut(|q| {
+        if !q.contains(&hwnd) {
+            q.push(hwnd);
+        }
+    });
+}
+
+/// Keep the window `handle`, about to be shown, from becoming the active
+/// window: the keyboard stays where it is. Views activates every window it
+/// shows normally, and CEF has no inactive show; a new window is also
+/// activated while it is made (`create_inactive`). So a hook on this thread
+/// refuses activations until a click activates the window, or
+/// `let_activate` lets it. Nothing changes for a window already shown.
 pub fn keep_inactive(handle: cef::sys::cef_window_handle_t) {
     let hwnd = handle.0.cast::<c_void>();
     // SAFETY: only reads the window's style.
     if hwnd.is_null() || unsafe { IsWindowVisible(hwnd) } != 0 {
         return;
     }
-    if !HOOKED.get() {
-        // SAFETY: a hook for this thread only, kept while it runs.
-        let hook = unsafe {
-            SetWindowsHookExW(
-                WH_CBT,
-                refuse_activation,
-                std::ptr::null_mut(),
-                GetCurrentThreadId(),
-            )
-        };
-        HOOKED.set(!hook.is_null());
-    }
-    let hwnd = hwnd as usize;
-    QUIET.with_borrow_mut(|q| {
-        if !q.contains(&hwnd) {
-            q.push(hwnd);
-        }
-    });
+    hook_this_thread();
+    quiet(hwnd as usize);
+}
+
+/// Run `create`, which makes a window, keeping it from becoming the active
+/// one from the start (`keep_inactive`): it would take the keyboard while
+/// it is made, before it is shown or even when it stays hidden. Windows
+/// made with it (of its page) are kept too, which is all the same for them.
+pub fn create_inactive(create: impl FnOnce()) {
+    hook_this_thread();
+    CREATING.set(true);
+    create();
+    CREATING.set(false);
 }
 
 /// Let the window `handle` become the active one again (`keep_inactive`):

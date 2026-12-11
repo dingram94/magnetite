@@ -169,7 +169,13 @@ impl Engine {
         };
         let mut wd =
             OverlayWindowDelegate::new(view, bounds, radius, shadow, activate, slot, detached);
-        window_create_top_level(Some(&mut wd));
+        // The notification panel leaves the keyboard where it is, also
+        // while its window is made (`floatbar::show_quietly`).
+        if slot == Slot::Notifications {
+            crate::floatbar::create_quietly(&mut wd);
+        } else {
+            window_create_top_level(Some(&mut wd));
+        }
         true
     }
 

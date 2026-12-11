@@ -11,7 +11,7 @@ use cef::*;
 
 use crate::client::MagnetiteClient;
 use crate::engine::{Engine, WindowId};
-use crate::floatbar::{HoverEdge, MARGIN, show_quietly};
+use crate::floatbar::{HoverEdge, MARGIN, create_quietly, show_quietly};
 
 /// How long after the pointer left the bar it stays, in milliseconds: the
 /// pointer may come right back. As the floating sidebar's page waits.
@@ -419,7 +419,7 @@ impl Engine {
             quiet_until: None,
         });
         let mut wd = FloatTopWindowDelegate::new(view, bounds, self.current_window());
-        window_create_top_level(Some(&mut wd));
+        create_quietly(&mut wd);
     }
 }
 
@@ -451,10 +451,7 @@ wrap_window_delegate! {
             #[cfg(target_os = "macos")]
             crate::mac::round_window_corners(window.window_handle(), 10.0, true);
             #[cfg(target_os = "windows")]
-            {
-                crate::win::round_window_corners(window.window_handle(), true);
-                crate::win::keep_inactive(window.window_handle());
-            }
+            crate::win::round_window_corners(window.window_handle(), true);
             #[cfg(target_os = "linux")]
             crate::cef_app::set_corner_radius(window, 10);
             #[cfg(target_os = "macos")]
