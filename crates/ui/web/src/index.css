@@ -588,9 +588,9 @@ select.field { appearance: none; -webkit-appearance: none; background-image: lin
 .label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--secondary); margin-bottom: 6px; display: block; }
 .hint { font-size: 13px; line-height: 18px; color: var(--muted); margin-top: 6px; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 /* Settings → Appearance → Animations off (`applyAppearance`): the same. */
-:root[data-still] * { transition: none !important; animation: none !important; }
+:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { transition: none !important; animation: none !important; }
 
 /* Monochrome icons at rest; colour returns on hover and for the active item. */
 

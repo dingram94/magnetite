@@ -257,8 +257,9 @@ export function App() {
   // The pages cover the window's own buttons while the sidebar is hidden; the top bar keeps them.
   const windowButtons = FLOAT && IS_MAC && !state.settings.appearance.top_bar && <WindowButtons />;
   // A library view leaves its top band empty: the window buttons lie over it, where the sidebar's own band has them.
+  // Floating, it slides like the sidebar it stands in for.
   const library = (view: ReactNode) => (
-    <div className="relative h-full" style={spaceVars}>
+    <div className="relative h-full" style={spaceVars} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side} key={FLOAT ? shownAt : undefined}>
       {view}
       {windowButtons && <div className="absolute left-2 top-[15px]">{windowButtons}</div>}
       {edgeBox}

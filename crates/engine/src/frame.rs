@@ -359,6 +359,8 @@ impl Engine {
     fn apply_page_frame(&self) {
         self.reposition_contents();
         self.apply_drag_regions();
+        // The floating top bar keeps the frame's gap too.
+        self.sync_float_top_bar();
         // The outline of a split's focused page has the page's corners.
         let focus = self.lock().win.focused_pane;
         self.update_focus_ring(focus);
@@ -835,18 +837,22 @@ impl Engine {
                 view.as_ref().map(|v| View::from(v).bounds_in_screen())
             })
         };
-        let Some(bar) = float.or_else(docked) else {
-            return false;
-        };
-        // Kept inside the window's width.
-        let x = x.clamp(0, (bar.width - width).max(0));
-        let bounds = Rect {
-            x: bar.x + x,
-            y: bar.y + y,
-            width,
-            height,
-        };
-        self.open_overlay_with(bounds, url, 12.0, true, true)
+        let opened = float.or_else(docked).is_some_and(|bar| {
+            // Kept inside the window's width.
+            let x = x.clamp(0, (bar.width - width).max(0));
+            let bounds = Rect {
+                x: bar.x + x,
+                y: bar.y + y,
+                width,
+                height,
+            };
+            self.open_overlay_with(bounds, url, 12.0, true, true)
+        });
+        // No pop-up after all: the floating bar does not wait for one.
+        if !opened && !dev {
+            self.bar_popup_closed();
+        }
+        opened
     }
 
     /// Open `url` in an overlay `width` by `height`, its top-left at (`x`,
