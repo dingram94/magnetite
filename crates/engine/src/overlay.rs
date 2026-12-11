@@ -320,7 +320,7 @@ wrap_window_delegate! {
         }
         fn on_window_destroyed(&self, window: Option<&mut Window>) {
             let engine = Engine::global();
-            let open = {
+            let (open, none_left) = {
                 let mut inner = engine.lock();
                 let slot = self.slot.get(&mut inner);
                 let open = matches!((window, slot.as_ref()), (Some(w), Some(open))
@@ -328,15 +328,17 @@ wrap_window_delegate! {
                 if open {
                     *slot = None;
                 }
-                open
+                (open, slot.is_none())
             };
             // A find bar closed another way than `close_find` (Alt+F4, the
             // window manager): its search ends with it.
             if open && self.slot == Slot::Find {
                 engine.close_find(false);
             }
-            // A floating top bar that stayed for this pop-up may go.
-            if open && self.slot == Slot::Overlay {
+            // A floating top bar that stayed for this pop-up may go, unless
+            // another took its place. Closed by `close_overlay`, it left
+            // its slot before.
+            if none_left && self.slot == Slot::Overlay {
                 engine.bar_popup_closed();
             }
         }
